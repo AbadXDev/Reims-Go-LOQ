@@ -1,0 +1,1040 @@
+{
+  "window.close.title": "¿Cerrar “{name}”?",
+  "window.close.description": "Apagar le pide a macOS que se apague. Suspender guarda la sesión.",
+  "window.close.description_no_suspend": "El entorno de ejecución actual no admite suspender. Apagar le pide a macOS que se apague.",
+  "window.close.suspend": "Suspender",
+  "doctor.title": "Comprobación del entorno del equipo de Reims-Go",
+  "doctor.os": "Sistema operativo",
+  "doctor.cpu": "CPU y topología de núcleos",
+  "doctor.pcores": "Núcleos P (rendimiento)",
+  "doctor.pcores.detail": {
+    "message": "{count, plural, one {# núcleo} other {# núcleos}}, máscara {mask} (CPU {cpus})",
+    "$params": [
+      "count",
+      "mask",
+      "cpus"
+    ]
+  },
+  "doctor.ecores": "Núcleos E (eficiencia)",
+  "doctor.ecores.detail": {
+    "message": "{count, plural, one {# núcleo} other {# núcleos}} (CPU {cpus})",
+    "$params": [
+      "count",
+      "cpus"
+    ]
+  },
+  "doctor.ram": "Memoria del equipo",
+  "doctor.ram.detail": {
+    "message": "{total, number, .1} GB en total / {avail, number, .1} GB disponibles",
+    "$params": [
+      "total",
+      "avail"
+    ]
+  },
+  "doctor.disk": "Espacio libre en la unidad de datos",
+  "doctor.whpx": "Plataforma de hipervisor de Windows (WHPX)",
+  "doctor.whpx.ok": "Listo (WinHvPlatform.dll activo, hipervisor en ejecución)",
+  "doctor.whpx.no_hv": "WinHvPlatform.dll está presente, pero no se detectó ningún hipervisor (activa VT-x/AMD-V en la BIOS)",
+  "doctor.whpx.missing": "No activado (activa la Plataforma de hipervisor de Windows y reinicia Windows)",
+  "doctor.whpx.unsupported": "Equipo que no es Windows (modo de desarrollo multiplataforma)",
+  "doctor.gpu": "GPU Vulkan",
+  "doctor.gpu.none": "No se encontró ningún controlador ICD de Vulkan registrado",
+  "doctor.gpu.recommended": "Recomendada",
+  "doctor.gpu.compat.supported": "Compatible",
+  "doctor.gpu.compat.warn": "Problema de compatibilidad conocido",
+  "doctor.gpu.compat.unsupported": "No compatible con vGPU",
+  "doctor.gpu.compat.unknown": "Capacidades de Vulkan sin verificar",
+  "doctor.gpu.warn.amd_legacy": {
+    "message": "Las AMD Vega/Polaris en Windows presentan problemas conocidos en el proyecto original de pantalla negra y pérdida del dispositivo ({ref}); prefiere otra GPU dedicada o cambia la VM a VMware SVGA",
+    "$params": [
+      "ref"
+    ]
+  },
+  "doctor.gpu.warn.amd_rdna2": {
+    "message": "Esta GPU AMD presenta problemas conocidos en el proyecto original de pérdida del dispositivo en Windows ({ref}); actualiza los controladores o cambia temporalmente a VMware SVGA si se congela",
+    "$params": [
+      "ref"
+    ]
+  },
+  "doctor.gpu.err.vulkan_too_old": {
+    "message": "Vulkan {ver} está por debajo del mínimo requerido de 1.3; actualiza el controlador de tu GPU o usa VMware SVGA",
+    "$params": [
+      "ver"
+    ]
+  },
+  "doctor.gpu.err.missing_ext": {
+    "message": "Faltan extensiones de Vulkan requeridas ({ext}); actualiza el controlador de tu GPU o usa VMware SVGA",
+    "$params": [
+      "ext"
+    ]
+  },
+  "doctor.gpu.err.vulkan_cpu": "La implementación de Vulkan por software no alcanza el mínimo para vGPU; usa VMware SVGA en su lugar",
+  "err.gpu_device_lost": "Se perdió el dispositivo GPU Vulkan del equipo (ERROR_DEVICE_LOST). Actualiza los controladores de la GPU; en las GPU AMD Vega/Polaris afectadas, cambia a otra GPU dedicada o usa VMware SVGA en los ajustes de la VM",
+  "err.gpu_vulkan_floor": "La GPU del equipo no cumple los requisitos de Vulkan 1.3 de Reims vGPU. Actualiza los controladores de la GPU o cambia los gráficos a VMware SVGA (renderizado por software) en los ajustes de la VM",
+  "compat.gpu_icd_rebound": {
+    "message": "Se actualizó la ruta del ICD de Vulkan de la GPU de {old} a {new}",
+    "$params": [
+      "old",
+      "new"
+    ]
+  },
+  "err.gpu_icd_stale": {
+    "message": "El archivo ICD de Vulkan de la GPU seleccionada ya no existe ({path}). En Ajustes → Gráficos y pantallas, vuelve a seleccionar la GPU o elige Automático",
+    "$params": [
+      "path"
+    ]
+  },
+  "doctor.runtime": "Entorno de ejecución portátil",
+  "doctor.runtime.none": "No instalado (ejecuta `reims-go runtime install <archive>`)",
+  "doctor.runtime.active": {
+    "message": "Activo: {commit} ({dir})",
+    "$params": [
+      "commit",
+      "dir"
+    ]
+  },
+  "doctor.cow_chain": "Comprobación de la cadena de respaldo CoW del disco",
+  "doctor.cow_chain.item": {
+    "message": "El disco del sistema de la VM {vm} tiene una cadena de respaldo CoW de {depth} capas (>= {warn}); la lectura a través de la cadena ralentiza la E/S de archivos pequeños: considera aplanarla o volver a derivarla desde la imagen base",
+    "$params": [
+      "vm",
+      "depth",
+      "warn"
+    ]
+  },
+  "doctor.cow_chain.broken": {
+    "message": "A la cadena de respaldo CoW del disco del sistema de la VM {vm} le falta una imagen principal (profundidad {depth}, {path})",
+    "$params": [
+      "vm",
+      "depth",
+      "path"
+    ]
+  },
+  "runtime.installed": {
+    "message": "Entorno de ejecución portátil instalado: {commit} -> {dir}",
+    "$params": [
+      "commit",
+      "dir"
+    ]
+  },
+  "runtime.activated": {
+    "message": "Entorno de ejecución activo cambiado a: {commit}",
+    "$params": [
+      "commit"
+    ]
+  },
+  "runtime.removed": {
+    "message": "Entorno de ejecución eliminado: {commit} ({dir})",
+    "$params": [
+      "commit",
+      "dir"
+    ]
+  },
+  "runtime.remove_active": {
+    "message": "no se puede eliminar el entorno de ejecución activo \"{commit}\"; cambia primero a otra versión",
+    "$params": [
+      "commit"
+    ]
+  },
+  "runtime.remove_in_use": {
+    "message": "el entorno de ejecución \"{commit}\" está en uso por una VM en ejecución; detén la VM e inténtalo de nuevo",
+    "$params": [
+      "commit"
+    ]
+  },
+  "runtime.empty": "No hay entornos de ejecución portátiles instalados.",
+  "runtime.not_found": {
+    "message": "no se encontró el entorno de ejecución \"{name}\"",
+    "$params": [
+      "name"
+    ]
+  },
+  "vm.empty": "No se encontraron máquinas virtuales.",
+  "vm.typed": {
+    "message": "{count, plural, one {Se escribió # tecla.} other {Se escribieron # teclas.}}",
+    "$params": [
+      "count"
+    ]
+  },
+  "vm.already_running": {
+    "message": "{name} ya está en ejecución",
+    "$params": [
+      "name"
+    ]
+  },
+  "vm.resize.stop_first": {
+    "message": "detén {name} antes de cambiar el tamaño de su disco",
+    "$params": [
+      "name"
+    ]
+  },
+  "vm.resize.done": {
+    "message": "{name}: disco ampliado de {before, number, .0} GB a {after, number, .0} GB\nEjecuta esto en la Terminal de macOS para ampliar APFS:\n  {cmd}",
+    "$params": [
+      "name",
+      "before",
+      "after",
+      "cmd"
+    ]
+  },
+  "vm.compact.stop_first": {
+    "message": "detén {name} antes de compactar su disco",
+    "$params": [
+      "name"
+    ]
+  },
+  "vm.compact.done": {
+    "message": "{name}: disco compactado de {before, number, .2} GB a {after, number, .2} GB (se recuperaron {saved, number, .2} GB)",
+    "$params": [
+      "name",
+      "before",
+      "after",
+      "saved"
+    ]
+  },
+  "vm.install_guide.title": "Pasos de configuración de macOS (interfaz de Recuperación):",
+  "vm.install_guide.step1": "1. Abre «Utilidad de Discos», selecciona «QEMU HARDDISK Media» y bórralo como APFS.",
+  "vm.install_guide.step2": "2. De vuelta en la ventana de Recuperación, elige «Reinstalar macOS» e instálalo en el disco que borraste (se reinicia varias veces).",
+  "vm.install_guide.step3": {
+    "message": "3. Cuando aparezca el Asistente de configuración, ejecuta `reims-go vm eject {name}` (o haz clic en «Salir del modo de recuperación») para retirar el instalador en el siguiente arranque.",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.runtime_not_installed": "no se encontró ningún entorno de ejecución portátil activo; ejecuta primero `reims-go runtime install <archive>`",
+  "err.vm_not_running": "La VM {name} no está en ejecución",
+  "err.fullscreen_vmware_svga": "Pulsa Ctrl+Alt+F en la ventana de QEMU de {name} para alternar la pantalla completa",
+  "err.vm_window_not_found": "No se pudo encontrar la ventana de visualización de {name}",
+  "err.fullscreen_failed": "No se pudo alternar la pantalla completa de {name}",
+  "err.guest_tools_disabled": "El transporte de Guest Tools está desactivado en la página Plugins; actívalo para usar el portapapeles, las carpetas compartidas y mantener el equipo despierto",
+  "err.update_dev_build": "La actualización dentro de la app está desactivada en las compilaciones de desarrollo",
+  "err.update_none": "Ya está actualizado",
+  "err.update_no_asset": "Esta versión no tiene ejecutable de Windows; descárgalo desde la página de la versión",
+  "err.update_no_sums": "Esta versión no tiene SHA256SUMS.txt para verificar la descarga; actualización detenida",
+  "err.update_not_ready": "Descarga primero la actualización",
+  "err.update_changed": "La actualización descargada cambió en el disco; descárgala de nuevo",
+  "err.update_not_writable": {
+    "message": "No se puede escribir en la carpeta desde la que se ejecuta Reims-Go ({dir}); muévelo a un lugar con permiso de escritura o actualiza desde la página de la versión",
+    "$params": [
+      "dir"
+    ]
+  },
+  "err.update_relaunch": "La nueva versión está instalada, pero no se volvió a abrir; inicia Reims-Go de nuevo",
+  "err.commit_memory": {
+    "message": "No hay memoria suficiente para iniciar: esta VM necesita {need, number, .0} GB y Windows solo puede comprometer {avail, number, .1} GB más. Cierra algunos programas o ajusta su memoria a {rec, number, .0} GB",
+    "$params": [
+      "need",
+      "avail",
+      "rec"
+    ]
+  },
+  "err.whpx_missing": "La Plataforma de hipervisor de Windows (WHPX) no está activada. Activa WHPX en la página Motor y reinicia Windows antes de iniciar la VM",
+  "err.whpx_no_hypervisor": "El hipervisor de Windows no está activo (no tiene que ver con el espacio en disco). Asegúrate de que Intel VT-x / AMD SVM esté activado en la BIOS, activa WHPX en la página Motor, ejecuta `bcdedit /set hypervisorlaunchtype auto` como administrador y reinicia Windows",
+  "err.whpx_unsupported": "La Plataforma de hipervisor de Windows (WHPX) no es compatible con este sistema operativo; se requiere Windows 10 1803 o posterior",
+  "installer.paused": {
+    "message": "En pausa. Ejecuta `reims-go installer download {ver}` de nuevo para continuar donde se detuvo.",
+    "$params": [
+      "ver"
+    ]
+  },
+  "installer.done": {
+    "message": "Instalador sin conexión listo: macOS {ver} -> {path}",
+    "$params": [
+      "ver",
+      "path"
+    ]
+  },
+  "installer.cached.empty": "Aún no se descargó ningún instalador.",
+  "installer.cached.total": {
+    "message": "{size} en {dir}",
+    "$params": [
+      "size",
+      "dir"
+    ]
+  },
+  "installer.partial": "(descarga parcial)",
+  "runtime.remote.empty": "Aún no se publicó ningún entorno de ejecución en este canal (añade --alpha para las compilaciones alfa).",
+  "runtime.remote.downloading": {
+    "message": "Descargando el entorno de ejecución {commit} ({channel}, {size})",
+    "$params": [
+      "commit",
+      "channel",
+      "size"
+    ]
+  },
+  "runtime.remote.paused": "En pausa. Ejecuta el mismo comando de nuevo para continuar donde se detuvo.",
+  "plugin.installed": {
+    "message": "Se instaló {id}@{ver} (trust={trust}, tier={tier})",
+    "$params": [
+      "id",
+      "ver",
+      "trust",
+      "tier"
+    ]
+  },
+  "plugin.needs_approval": {
+    "message": "Nota: el plugin requiere aprobación de permisos de alto riesgo; ejecuta: reims-go plugin enable --approve-high-risk {id}",
+    "$params": [
+      "id"
+    ]
+  },
+  "plugin.linked": {
+    "message": "Se enlazó el plugin de desarrollo {id}@{ver} -> {dir}",
+    "$params": [
+      "id",
+      "ver",
+      "dir"
+    ]
+  },
+  "plugin.enabled": {
+    "message": "Se activó {id}",
+    "$params": [
+      "id"
+    ]
+  },
+  "plugin.disabled": {
+    "message": "Se desactivó {id}",
+    "$params": [
+      "id"
+    ]
+  },
+  "plugin.removed": {
+    "message": "Se eliminó {id} (purge={purge})",
+    "$params": [
+      "id",
+      "purge"
+    ]
+  },
+  "plugin.not_found": {
+    "message": "no se encontró el plugin \"{id}\"",
+    "$params": [
+      "id"
+    ]
+  },
+  "plugin.target_not_found": {
+    "message": "no se encontró el plugin ni el directorio \"{target}\"",
+    "$params": [
+      "target"
+    ]
+  },
+  "plugin.doctor.errors": "la comprobación de plugins encontró errores",
+  "plugin.packed": {
+    "message": "Se empaquetó {id}@{ver} -> {path}",
+    "$params": [
+      "id",
+      "ver",
+      "path"
+    ]
+  },
+  "plugin.market.stale_warn": "No se puede acceder al mercado remoto de plugins; se usará el índice en caché o integrado",
+  "plugin.market.empty": "No se encontraron plugins coincidentes en el índice del mercado",
+  "plugin.market.up_to_date": "Todos los plugins instalados están actualizados",
+  "setup.err.empty": "elige una carpeta",
+  "setup.err.not_abs": {
+    "message": "{dir} no es una ruta completa",
+    "$params": [
+      "dir"
+    ]
+  },
+  "setup.err.whole_drive": "elige una carpeta, no una unidad entera",
+  "setup.err.comma": "la ruta de la carpeta no puede contener ','",
+  "setup.err.is_file": {
+    "message": "{dir} es un archivo",
+    "$params": [
+      "dir"
+    ]
+  },
+  "validate.invalid_name": "El nombre de la VM debe empezar con una letra o un dígito y usar solo A-Z, 0-9, ., _ y -",
+  "validate.name_taken": {
+    "message": "Ya existe una VM llamada {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "validate.missing_name": "El nombre de la VM es obligatorio",
+  "validate.invalid_cpus": {
+    "message": "Las vCPU deben estar entre 1 y {max}",
+    "$params": [
+      "max"
+    ]
+  },
+  "validate.invalid_memory": "La memoria debe ser de al menos 2G (p. ej., 8G, 16G)",
+  "validate.memory_exceeds_host": {
+    "message": "La memoria de {mem, number, .0}G supera el límite seguro del equipo (total del equipo: {host, number, .1} GB)",
+    "$params": [
+      "mem",
+      "host"
+    ]
+  },
+  "validate.memory_exceeds_commit": {
+    "message": "La memoria de {mem, number, .0}G no cabe en el límite de compromiso de Windows ({limit, number, .1} GB incluido el archivo de paginación); elige {rec, number, .0}G o menos",
+    "$params": [
+      "mem",
+      "limit",
+      "rec"
+    ]
+  },
+  "validate.missing_release": "Elige la versión de macOS para instalar sin conexión",
+  "validate.invalid_disk_size": "El nuevo tamaño de disco debe ser de al menos 32G (recomendado: 128G)",
+  "validate.disk_not_found": "El archivo de imagen de disco seleccionado no existe",
+  "validate.invalid_disk_controller": "El controlador de disco debe ser nvme, ahci o virtio",
+  "validate.installer_not_found": "El archivo de imagen del instalador seleccionado no existe",
+  "validate.gpu_icd_not_found": "El archivo JSON del ICD de Vulkan seleccionado no existe",
+  "validate.invalid_resolution": "La resolución debe coincidir con ANCHOxALTO (p. ej., 1920x1080)",
+  "validate.invalid_displays": "Las pantallas deben estar entre 1 y 4",
+  "validate.invalid_ssh_port": "El puerto SSH debe estar entre 0 y 65535",
+  "validate.graphics_requires_stop": "Detén la VM antes de cambiar el tipo de gráficos (hay que reconstruir OpenCore)",
+  "validate.eject_before_controller_change": "Expulsa el instalador de macOS antes de cambiar el controlador de disco",
+  "validate.invalid_audio_backend": {
+    "message": "Backend de audio no compatible \"{backend}\"",
+    "$params": [
+      "backend"
+    ]
+  },
+  "tray.running.one": "Reims-Go — 1 VM en ejecución",
+  "tray.running.many": {
+    "message": "Reims-Go — {count} VM en ejecución",
+    "$params": [
+      "count"
+    ]
+  },
+  "tray.running": {
+    "message": "{count, plural, one {Reims-Go — # VM en ejecución} other {Reims-Go — # VM en ejecución}}",
+    "$params": [
+      "count"
+    ]
+  },
+  "tray.menu.show": {
+    "message": "&Mostrar Reims-Go",
+    "$comment": "Elemento predeterminado del menú de la bandeja del sistema: las lenguas de Asia oriental usan la tecla mnemotécnica entre paréntesis al final; las occidentales usan & delante"
+  },
+  "tray.menu.new_vm": "&Nueva máquina virtual…",
+  "tray.menu.quit": "&Salir de Reims-Go",
+  "tray.menu.start": "&Iniciar",
+  "tray.menu.suspend": "Sus&pender",
+  "tray.menu.resume": "Re&anudar",
+  "tray.menu.resume_unavailable": "Reanudar (el entorno de ejecución no admite suspender)",
+  "tray.menu.discard_suspend": "Descartar &estado guardado…",
+  "tray.menu.stop": "&Apagar",
+  "tray.menu.force_stop": "&Forzar apagado",
+  "tray.menu.restart": "&Reiniciar",
+  "tray.menu.show_window": "Mostrar &ventana",
+  "tray.menu.toggle_fullscreen": "Alternar pantalla completa",
+  "tray.menu.screenshot": "&Copiar captura de pantalla",
+  "tray.menu.shared_folder": "Abrir carpeta co&mpartida",
+  "tray.menu.open_in_app": "Mostrar en &Reims-Go",
+  "tray.state.running": "En ejecución",
+  "tray.state.stopped": "Detenida",
+  "tray.state.suspended": "Suspendida",
+  "tray.state.starting": "Iniciando…",
+  "tray.state.stopping": "Apagando…",
+  "tray.state.suspending": "Suspendiendo…",
+  "tray.state.resuming": "Reanudando…",
+  "tray.state.broken": "Dañada",
+  "tray.state.unknown": "Desconocido",
+  "tray.notify.start_fail": {
+    "message": "No se pudo iniciar {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.suspend_fail": {
+    "message": "No se pudo suspender {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.resume_fail": {
+    "message": "No se pudo reanudar {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.discard_suspend_fail": {
+    "message": "No se pudo descartar el estado guardado de {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.stop_fail": {
+    "message": "No se pudo apagar {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.force_stop_fail": {
+    "message": "No se pudo forzar el apagado de {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.restart_fail": {
+    "message": "No se pudo reiniciar {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.focus_fail": {
+    "message": "No se pudo encontrar la ventana de {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.fullscreen_fail": {
+    "message": "No se pudo alternar la pantalla completa de {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.screenshot_ok": "Captura de pantalla copiada",
+  "tray.notify.screenshot_fail": {
+    "message": "La captura de pantalla falló: {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "tray.notify.shared_fail": "No se pudo abrir la carpeta compartida",
+  "guide.btn.fold": "Ocultar",
+  "guide.btn.back": "Atrás",
+  "guide.btn.return": "Atrás",
+  "guide.btn.cancel": "Cancelar",
+  "guide.btn.continue": "Continuar",
+  "guide.btn.done": "Listo",
+  "guide.compact.label": "Guía de instalación",
+  "guide.hint.release_input": {
+    "message": "Soltar entrada: {keys}",
+    "$params": [
+      "keys"
+    ]
+  },
+  "guide.jump.setup_assistant": {
+    "message": "¿Ya estás en {setupAssistant}? Sal de recuperación",
+    "$params": [
+      "setupAssistant"
+    ]
+  },
+  "guide.stage.offline": "Instalación sin conexión",
+  "guide.stage.online": "Recuperación en línea",
+  "guide.stage.builtin": "Recuperación integrada",
+  "guide.stage.confirm_restart": "Confirmar reinicio",
+  "guide.stage.restart_pending": "Reinicio necesario",
+  "guide.stage.setup_assistant": "Asistente de configuración",
+  "guide.stage.guest_tools": "Guest Tools",
+  "guide.stage.restored": "De vuelta en macOS",
+  "guide.stage.error": "Error",
+  "guide.stage.working": "Trabajando",
+  "guide.boot.recovery.title": "Espera a Recuperación",
+  "guide.boot.recovery.body": "Espera al logotipo de Apple y a la barra de progreso. Elige un idioma si te lo pide y continúa cuando aparezcan las utilidades de Recuperación.",
+  "guide.boot.builtin.title": "Selecciona Recuperación en el menú de arranque",
+  "guide.boot.builtin.body": {
+    "message": "Elige {recovery} en el selector de arranque de OpenCore y pulsa Retorno. Continúa cuando aparezcan las utilidades de recuperación.",
+    "$params": [
+      "recovery"
+    ]
+  },
+  "guide.terminal.title": "Abre la Terminal de Recuperación",
+  "guide.terminal.body": {
+    "message": "Abre {utilitiesTerminal} desde la barra de menús. No hagas clic en {reinstallMacOS}.",
+    "$params": [
+      "utilitiesTerminal",
+      "reinstallMacOS"
+    ]
+  },
+  "guide.command.title": "Escribe el comando del instalador",
+  "guide.command.body": "Haz clic en Escribir comando para enviarlo a la Terminal. Formatea un disco vacío como APFS e inicia la instalación.",
+  "guide.command.btn.type": "Escribir comando",
+  "guide.command.btn.typed": "Ya lo escribí",
+  "guide.verify.title": "Pulsa Retorno en la Terminal",
+  "guide.verify.body": "Revisa el comando en la Terminal y pulsa Retorno. Confirma el disco de destino si te lo pide y continúa cuando empiece la instalación.",
+  "guide.select_disk.title": "Selecciona el disco de destino",
+  "guide.select_disk.body": {
+    "message": "Para un disco vacío, abre {diskUtility} › {showAllDevices} y encuentra el disco QEMU por su tamaño, o usa un {volume} APFS existente.",
+    "$params": [
+      "diskUtility",
+      "showAllDevices",
+      "volume"
+    ]
+  },
+  "guide.select_disk.btn.erase": "Borrar disco",
+  "guide.select_disk.btn.existing": "Usar un volumen APFS existente",
+  "guide.format_disk.title": "Borrar el disco vacío",
+  "guide.format_disk.body": {
+    "message": "Haz clic en {erase} en el disco vacío: nombre Macintosh HD, formato APFS, esquema {guidMap}. Sal de {diskUtilityPlain} cuando termines.",
+    "$params": [
+      "erase",
+      "guidMap",
+      "diskUtilityPlain"
+    ]
+  },
+  "guide.reinstall.title": "Iniciar la instalación de macOS",
+  "guide.reinstall.body": {
+    "message": "Elige {reinstallMacOS} en Recuperación y selecciona el volumen del sistema de destino. Continúa cuando aparezca la barra de progreso.",
+    "$params": [
+      "reinstallMacOS"
+    ]
+  },
+  "guide.wait_install.title": "Espera a que termine la instalación",
+  "guide.wait_install.body": {
+    "message": "El progreso puede pausarse y la VM se reinicia varias veces. Sal de recuperación cuando aparezca {setupAssistant} o la cuenta de Apple.",
+    "$params": [
+      "setupAssistant"
+    ]
+  },
+  "guide.btn.exit_recovery": "Salir de recuperación…",
+  "guide.recover_menu.title": "Usar las utilidades de recuperación",
+  "guide.recover_menu.body": {
+    "message": "Usa {diskUtility} u otras herramientas de recuperación aquí, o elige reinstalar macOS en línea o desde una imagen local.",
+    "$params": [
+      "diskUtility"
+    ]
+  },
+  "guide.recover_menu.btn.reinstall": "Reinstalar macOS",
+  "guide.media_choice.title": "Elige el origen de la reinstalación",
+  "guide.media_choice.body": "La reinstalación en línea usa este entorno de recuperación. Una imagen local arranca después de adjuntarla y reiniciar la VM.",
+  "guide.media_choice.btn.online": "Reinstalar en línea",
+  "guide.media_choice.btn.local": "Elegir imagen local…",
+  "guide.confirm_image.title": "¿Adjuntar la imagen y reiniciar?",
+  "guide.confirm_image.body": "Asegúrate de haber terminado el trabajo de recuperación. Al continuar se adjunta esta imagen y se reinicia la VM.",
+  "guide.btn.attach_restart": "Adjuntar y reiniciar",
+  "guide.confirm_exit.title": "¿Salir de recuperación y reiniciar?",
+  "guide.confirm_exit.body": {
+    "message": "Si la instalación sigue en curso, vuelve atrás y espera. Confirma para salir de recuperación, activar la red y reiniciar “{name}”.",
+    "$params": [
+      "name"
+    ]
+  },
+  "guide.confirm_exit.btn": "Salir y reiniciar",
+  "guide.restart_pending.title": "Reinicia la VM para aplicar los cambios",
+  "guide.restart_pending.body": "Los ajustes se actualizaron. Reinicia esta VM para aplicar los cambios.",
+  "guide.restart_pending.btn": "Reiniciar VM",
+  "guide.setup.region.title": "Región y teclado",
+  "guide.setup.region.body": {
+    "message": "Espera a que macOS arranque y elige tu país o región, idioma y teclado en {setupAssistantPlain}.",
+    "$params": [
+      "setupAssistantPlain"
+    ]
+  },
+  "guide.setup.btn.at_desktop": "Ya estoy en el escritorio",
+  "guide.setup.network.title": "Conectar por Ethernet",
+  "guide.setup.network.body": "La red está activada. Elige Ethernet virtual si te lo pide o continúa si ya estás conectado.",
+  "guide.setup.account.title": "Iniciar sesión en la cuenta de Apple",
+  "guide.setup.account.body": {
+    "message": "Inicia sesión en tu cuenta de Apple o elige {otherSignInLater}.",
+    "$params": [
+      "otherSignInLater"
+    ]
+  },
+  "guide.setup.user.title": "Crear una cuenta local",
+  "guide.setup.user.body": "Escribe un nombre de usuario local y una contraseña, o inicia sesión en una cuenta existente después de una reinstalación.",
+  "guide.setup.prefs.title": "Terminar las pantallas de configuración",
+  "guide.setup.prefs.body": "Termina las pantallas restantes de privacidad, ubicación y apariencia hasta que aparezcan el Dock y la barra de menús.",
+  "guide.setup.desktop.title": "macOS está listo",
+  "guide.setup.desktop.body": "macOS está listo para usar. Si quieres, instala Guest Tools para compartir el portapapeles y las carpetas.",
+  "guide.setup.btn.install_tools": "Instalar Guest Tools",
+  "guide.setup.btn.attach_tools": "Adjuntar Guest Tools…",
+  "guide.confirm_tools.title": "¿Adjuntar Guest Tools y reiniciar?",
+  "guide.confirm_tools.body": "Guarda primero el trabajo abierto. Al continuar se adjunta el disco REIMSTOOLS y se reinicia la VM.",
+  "guide.tools_terminal.title": "Abre la Terminal en macOS",
+  "guide.tools_terminal.body": {
+    "message": "Abre {appsUtilitiesTerminal} y haz clic abajo para escribir el comando.",
+    "$params": [
+      "appsUtilitiesTerminal"
+    ]
+  },
+  "guide.tools_verify.title": "Terminar la configuración de Guest Tools",
+  "guide.tools_verify.body": "Revisa el comando en la Terminal, pulsa Retorno y sigue las indicaciones para terminar.",
+  "guide.restored.title": "Continuar desde el disco del sistema",
+  "guide.restored.body": {
+    "message": "Inicia sesión en macOS como siempre, o continúa con la guía del {setupAssistantPlain} si aparece.",
+    "$params": [
+      "setupAssistantPlain"
+    ]
+  },
+  "guide.restored.btn.guide": "Abrir la guía del Asistente de configuración",
+  "guide.failed.title": "No se pudo completar el paso",
+  "guide.working.typing.title": "Escribiendo el comando",
+  "guide.working.typing.body": "Esperando a que el comando aparezca en la Terminal…",
+  "guide.working.restarting.title": "Reiniciando la VM",
+  "guide.working.restarting.body": "Esperando a que se vuelva a abrir la ventana de la VM…",
+  "guide.picker.title": "Elige una imagen del instalador de macOS",
+  "guide.picker.filter": "Imágenes del instalador",
+  "guide.err.instance_changed": {
+    "message": "la instancia en ejecución de {name} cambió",
+    "$params": [
+      "name"
+    ]
+  },
+  "guide.err.restart_failed": {
+    "message": "No se pudo reiniciar la VM: {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "monitor.exited": "[estado] El proceso de la VM terminó",
+  "monitor.stall_warn": "[aviso] Casi no hubo actividad de CPU ni de disco durante 90 s; es posible que la VM esté bloqueada durante el arranque o el reinicio. Revisa la pestaña de registro de QEMU o mantén pulsado Win+V en el siguiente arranque para ver la salida detallada",
+  "monitor.serial.boot": "[arranque] UEFI está iniciando el cargador de arranque OpenCore",
+  "monitor.serial.xnu": "[arranque] OpenCore entregó el control al núcleo de macOS (cargando XNU)",
+  "monitor.qemu.gpu": {
+    "message": "[gpu] vGPU inicializada: {device}",
+    "$params": [
+      "device"
+    ]
+  },
+  "monitor.qemu.window": "[ventana] Se abrió la ventana de visualización de la VM",
+  "monitor.qemu.reset": "[gpu] Se restableció el dispositivo vGPU",
+  "monitor.qemu.ring_full": "[gpu] El anillo de finalización de gráficos se bloqueó brevemente (típico al borrar el disco o con mucha E/S de disco); espera entre 10 y 30 s a que se recupere automáticamente",
+  "monitor.heartbeat.cpu": {
+    "message": "[estado] En ejecución ({dur}) · disco {disk}{delta} · CPU de QEMU {cpu, number, .0}%",
+    "$params": [
+      "dur",
+      "disk",
+      "delta",
+      "cpu"
+    ]
+  },
+  "monitor.heartbeat.nocpu": {
+    "message": "[estado] En ejecución ({dur}) · disco {disk}{delta}",
+    "$params": [
+      "dur",
+      "disk",
+      "delta"
+    ]
+  },
+  "monitor.start.on": "activado",
+  "monitor.start.off": "desactivado",
+  "monitor.start.summary": {
+    "message": "[inicio] entorno de ejecución {rt} · {cpus} vCPU / {mem} (compromiso libre {avail, number, .1} GB) · gráficos {gfx} · disco {disk} · irqchip={irq} · afinidad={pin} · Win10-cold-reboot={cold}",
+    "$params": [
+      "rt",
+      "cpus",
+      "mem",
+      "avail",
+      "gfx",
+      "disk",
+      "irq",
+      "pin",
+      "cold"
+    ]
+  },
+  "vmstart.compat.nested_virt": {
+    "message": "[compat] El equipo rechaza la propiedad de virtualización anidada ({code}); se activó kernel-irqchip=off automáticamente",
+    "$params": [
+      "code"
+    ]
+  },
+  "vmstart.pin.skipped": {
+    "message": "[CPU] Se omitió la fijación de CPU: la VM tiene {vcpus} vCPU, lo que supera el margen seguro (solo {pthreads} hilos de núcleos P); se usarán todas las CPU del equipo para evitar bloqueos por espera activa",
+    "$params": [
+      "vcpus",
+      "pthreads"
+    ]
+  },
+  "vmstart.pin.non_lpe": {
+    "message": "[CPU] La VM tiene {vcpus} vCPU (supera los {pthreads} hilos de núcleos P); se fijó QEMU (PID {pid}) a los núcleos P+E ({cores} núcleos / {threads} CPU lógicas, máscara {mask}; se excluyeron {lpe} núcleos LP-E lentos)",
+    "$params": [
+      "vcpus",
+      "pthreads",
+      "pid",
+      "cores",
+      "threads",
+      "mask",
+      "lpe"
+    ]
+  },
+  "vmstart.pin.pcores": {
+    "message": "[CPU] Se fijó QEMU (PID {pid}) a {cores} núcleos P ({threads} CPU lógicas, máscara {mask}; se excluyeron {excluded} núcleos E/LP-E)",
+    "$params": [
+      "pid",
+      "cores",
+      "threads",
+      "mask",
+      "excluded"
+    ]
+  },
+  "affinity.eco_suffix": ", EcoQoS desactivado",
+  "affinity.applied.pcores": {
+    "message": "[CPU] Se fijó QEMU (PID {pid}) a los núcleos P ({count} CPU lógicas, máscara {mask}{eco})",
+    "$params": [
+      "pid",
+      "count",
+      "mask",
+      "eco"
+    ]
+  },
+  "affinity.applied.non_lpe": {
+    "message": "[CPU] Se fijó QEMU (PID {pid}) a los núcleos P+E ({count} CPU lógicas, LP-E excluidos, máscara {mask}{eco})",
+    "$params": [
+      "pid",
+      "count",
+      "mask",
+      "eco"
+    ]
+  },
+  "affinity.applied.custom": {
+    "message": "[CPU] Se asignó QEMU (PID {pid}) a CPU personalizadas ({count} CPU lógicas, máscara {mask}{eco})",
+    "$params": [
+      "pid",
+      "count",
+      "mask",
+      "eco"
+    ]
+  },
+  "affinity.applied.all": {
+    "message": "[CPU] Se ajustó la afinidad de QEMU (PID {pid}) a todas las CPU ({count} CPU lógicas, máscara {mask}{eco})",
+    "$params": [
+      "pid",
+      "count",
+      "mask",
+      "eco"
+    ]
+  },
+  "affinity.skipped": {
+    "message": "[CPU] Se omitió la fijación automática: la VM tiene {vcpus} vCPU, lo que supera el margen seguro (solo {pthreads} hilos de núcleos P); se usarán todas las CPU{eco}",
+    "$params": [
+      "vcpus",
+      "pthreads",
+      "eco"
+    ]
+  },
+  "affinity.eco_only": {
+    "message": "[CPU] Se desactivó la limitación de energía EcoQoS de Windows para QEMU (PID {pid}) (se usarán todas las CPU)",
+    "$params": [
+      "pid"
+    ]
+  },
+  "affinity.summary.pcores": {
+    "message": "núcleos-P({count}T)",
+    "$params": [
+      "count"
+    ]
+  },
+  "affinity.summary.non_lpe": {
+    "message": "P+E({count}T,sin-LPE)",
+    "$params": [
+      "count"
+    ]
+  },
+  "affinity.summary.custom": {
+    "message": "personalizado({count}T,{mask})",
+    "$params": [
+      "count",
+      "mask"
+    ]
+  },
+  "affinity.summary.skipped": {
+    "message": "omitido({vcpus}vCPU>={pthreads}PT)",
+    "$params": [
+      "vcpus",
+      "pthreads"
+    ]
+  },
+  "affinity.summary.all": "todas",
+  "cli.usage.header": "reims-go - Lanzador portátil todo en uno de reims-vgpu para Windows",
+  "cli.usage.section_usage": "Uso:",
+  "cli.usage.line_gui": "  reims-go                   Abre la ventana (--background: solo bandeja del sistema, sin ventana)",
+  "cli.usage.line_cmd": "  reims-go [--lang <BCP-47|auto|en-XA>] [--data-root DIR] <comando> [args]",
+  "cli.usage.ps_hint": "  PowerShell / cmd interactivos vuelven al indicador antes de tiempo; canaliza la salida (p. ej., | Out-Host)\n  para esperar a que termine el comando y obtener su código de salida.",
+  "cli.usage.section_commands": "Comandos:",
+  "cli.usage.cmd_doctor": "  doctor                     Inspecciona el equipo (WHPX / GPU Vulkan / núcleos P-E / disco / entorno de ejecución)",
+  "cli.usage.cmd_rt_avail": "  runtime available          Lista los entornos de ejecución publicados en GitHub (--alpha incluye compilaciones alfa)",
+  "cli.usage.cmd_rt_fetch": "  runtime fetch [commit]     Descarga, verifica e instala un entorno de ejecución (el más nuevo por defecto; Ctrl+C lo pausa)",
+  "cli.usage.cmd_rt_install": "  runtime install <archive>  Verifica e instala un paquete local del entorno de ejecución (.tar.zst o .zip)",
+  "cli.usage.cmd_rt_list": "  runtime list               Lista los entornos de ejecución portátiles instalados",
+  "cli.usage.cmd_rt_use": "  runtime use <commit>       Activa una versión instalada del entorno de ejecución",
+  "cli.usage.cmd_rt_remove": "  runtime remove <commit>    Elimina una versión inactiva instalada del entorno de ejecución",
+  "cli.usage.cmd_vm_list": "  vm list                    Lista las máquinas virtuales",
+  "cli.usage.cmd_vm_create": "  vm create [options] <name> Crea una VM de macOS (directorio personalizado, CPU, RAM, tamaño de disco, GPU)",
+  "cli.usage.cmd_vm_set": "  vm set [options] <name>    Actualiza los ajustes de la VM (se aplican en el siguiente inicio)",
+  "cli.usage.cmd_vm_resize": "  vm resize <name> <size>    Amplía el disco de una VM detenida (p. ej., 256G o +64G)",
+  "cli.usage.cmd_vm_compact": "  vm compact <name>          Compacta el disco .qcow2 de una VM detenida para recuperar el espacio sin usar",
+  "cli.usage.cmd_vm_start": "  vm start <name>            Inicia una VM en el proceso de la ventana de Reims-Go (se lanza en la bandeja del sistema si hace falta),\n                             con portapapeles y carpetas compartidas; con --data-root se inicia en este proceso",
+  "cli.usage.cmd_vm_stop": "  vm stop|eject <name>       Detener / expulsar el instalador",
+  "cli.usage.cmd_vm_suspend": "  vm suspend <name>          Suspende una VM en ejecución en el disco para reanudarla rápido tras reiniciar",
+  "cli.usage.cmd_vm_resume": "  vm resume <name>           Reanuda una VM suspendida desde el disco",
+  "cli.usage.cmd_vm_discard_suspend": "  vm discard-suspend <name>  Descarta un estado de suspensión guardado y devuelve la VM a apagada",
+  "cli.usage.cmd_vm_type": "  vm type <name> [text]      Escribe texto en una VM en ejecución como teclas de teclado de EE. UU. (entrada estándar si no hay texto)",
+  "cli.usage.cmd_inst_list": "  installer list             Lista los instaladores sin conexión de macOS que ofrece Apple (necesita red)",
+  "cli.usage.cmd_inst_dl": "  installer download <ver>   Descarga un instalador sin conexión (26.7.1, tahoe, latest; Ctrl+C lo pausa, al repetirlo se reanuda)",
+  "cli.usage.cmd_inst_cached": "  installer cached           Lista los instaladores descargados y el espacio que ocupan",
+  "cli.usage.cmd_inst_del": "  installer delete <name>    Elimina un instalador descargado (se rechaza si está en uso o descargándose)",
+  "cli.usage.cmd_plugin": "  plugin list|search|install|update|pack|link|enable|disable|remove|info|doctor|locale|run\n                             Gestiona extensiones integradas, paquetes de idioma, el mercado, el empaquetado y las comprobaciones de seguridad",
+  "cli.usage.cmd_version": "  version                    Muestra la versión actual",
+  "cli.start.running_in_tray": {
+    "message": "{name} se está iniciando (Reims-Go se está ejecutando en la bandeja del sistema).",
+    "$params": [
+      "name"
+    ]
+  },
+  "cli.start.handing_to_window": {
+    "message": "Entregando {name} al Reims-Go en ejecución...",
+    "$params": [
+      "name"
+    ]
+  },
+  "cli.start.spawning_tray": {
+    "message": "Iniciando Reims-Go en la bandeja del sistema para ejecutar {name}...",
+    "$params": [
+      "name"
+    ]
+  },
+  "cli.start.canceled": {
+    "message": "se dejó de esperar; Reims-Go sigue iniciando {name}",
+    "$params": [
+      "name"
+    ]
+  },
+  "cli.start.timeout": {
+    "message": "Reims-Go no informó de que {name} se hubiera iniciado en {timeout}; revisa su panel de registro (ciérralo primero si es una versión anterior)",
+    "$params": [
+      "name",
+      "timeout"
+    ]
+  },
+  "cli.start.managed_ok": {
+    "message": "{name} está en ejecución, atendida por el proceso de la ventana de Reims-Go; cuando macOS esté listo, un invitado con Guest Tools instalado tendrá portapapeles y carpetas compartidas",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.clone.missing_name": "Escribe un nombre para la VM clonada",
+  "err.clone.same_name": "Elige un nombre distinto al de la VM de origen",
+  "err.clone.source_running": {
+    "message": "Detén “{name}” antes de derivar un clon CoW para que el disco de respaldo esté limpio",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.clone.in_recovery": {
+    "message": "Sal del modo de recuperación en “{name}” antes de derivar un clon CoW",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.clone.no_disk": {
+    "message": "La VM de origen “{name}” no tiene ninguna ruta de disco configurada",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.clone.disk_missing": {
+    "message": "No se encontró el archivo de disco de origen: {path}",
+    "$params": [
+      "path"
+    ]
+  },
+  "err.clone.overlay_exists": {
+    "message": "El archivo de superposición CoW ya existe: {path}",
+    "$params": [
+      "path"
+    ]
+  },
+  "err.snapshot.vm_running": {
+    "message": "Detén “{name}” antes de crear, restaurar o eliminar un punto de restauración",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.snapshot.name_empty": "Escribe un nombre para el punto de restauración",
+  "err.snapshot.name_too_long": "El nombre del punto de restauración debe tener 64 caracteres o menos",
+  "err.snapshot.name_invalid": "El nombre del punto de restauración contiene caracteres o comillas no compatibles",
+  "err.snapshot.qcow2_only": "Los puntos de restauración solo son compatibles con discos .qcow2",
+  "err.snapshot.qemu_img_failed": {
+    "message": "La operación del punto de restauración no pudo terminar ({snap})",
+    "$params": [
+      "snap"
+    ]
+  },
+  "err.plugin.safe_mode": "El modo seguro está activo; los cambios en plugins de terceros están en pausa",
+  "err.plugin.system_locked": {
+    "message": "El componente central del sistema “{id}” no se puede desactivar ni eliminar",
+    "$params": [
+      "id"
+    ]
+  },
+  "err.plugin.in_use": {
+    "message": "El plugin “{id}” está en uso actualmente y no se puede desactivar ni eliminar: {reason}",
+    "$params": [
+      "id",
+      "reason"
+    ]
+  },
+  "err.plugin.high_risk_unapproved": {
+    "message": "El plugin “{id}” solicita permisos de alto riesgo y requiere confirmación antes de activarlo",
+    "$params": [
+      "id"
+    ]
+  },
+  "err.affinity.empty_mask": "Selecciona al menos 1 procesador lógico",
+  "core.preflight.whpx_irqchip_advice": "Al equipo le falta la propiedad de virtualización anidada y al entorno de ejecución le falta la capacidad nested-virt-nonfatal; se aplicará kernel-irqchip=off automáticamente",
+  "core.start.warn.offline_helper_skipped": {
+    "message": "Se omitió el disco auxiliar de instalación sin conexión: {err}",
+    "$params": [
+      "err"
+    ]
+  },
+  "core.start.warn.opencore_picker_failed": {
+    "message": "No se pudo actualizar el selector de arranque de OpenCore: {err}",
+    "$params": [
+      "err"
+    ]
+  },
+  "core.start.warn.opencore_lang_failed": {
+    "message": "No se pudo aplicar el idioma de macOS a OpenCore: {err}",
+    "$params": [
+      "err"
+    ]
+  },
+  "core.start.warn.whpx_irqchip_applied": "El equipo rechaza la propiedad de virtualización anidada; se activó kernel-irqchip=off automáticamente",
+  "validate.invalid_guest_lang": "Código de idioma del invitado no válido (se espera un formato como zh-Hans:0 o en-US:0)",
+  "validate.vm_suspended": "Reanuda o descarta el estado suspendido de la VM antes de cambiar sus ajustes",
+  "err.suspend.unsupported_runtime": "El entorno de ejecución portátil activo no admite suspender ni reanudar la VM; actualiza a un entorno de ejecución compilado con compatibilidad para suspender",
+  "err.suspend.busy": {
+    "message": "La VM “{name}” está ocupada en una transición; inténtalo de nuevo en un momento",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.suspend.not_running": {
+    "message": "La VM “{name}” no está en ejecución y no se puede suspender",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.suspend.disk_space": {
+    "message": "No hay espacio libre suficiente en el disco para guardar el archivo de suspensión (se necesitan unos {need} GB, hay {avail} GB disponibles)",
+    "$params": [
+      "need",
+      "avail"
+    ]
+  },
+  "err.suspend.not_found": {
+    "message": "No se encontró un estado de suspensión completo para “{name}”",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.suspend.incompatible": {
+    "message": "El hardware de la VM o el entorno de ejecución difiere de cuando se suspendió ({diffs}). Restaura la configuración o el entorno de ejecución anterior, o descarta el estado guardado",
+    "$params": [
+      "diffs"
+    ]
+  },
+  "err.suspend.discard_running": {
+    "message": "La VM “{name}” está en ejecución actualmente; no se puede descartar el estado de suspensión",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.suspend.action_blocked": {
+    "message": "La VM “{name}” está suspendida; reanúdala y apágala, o descarta su estado guardado antes de hacer esto",
+    "$params": [
+      "name"
+    ]
+  },
+  "err.dataroot.busy_vms": "Detén todas las máquinas virtuales en ejecución antes de cambiar la carpeta de datos",
+  "err.dataroot.busy_tasks": "Espera a que terminen las tareas activas de descarga o creación antes de cambiar la carpeta de datos",
+  "font.script.zh_hant": "Chino tradicional (繁體中文)",
+  "font.script.zh_hans": "Chino simplificado (简体中文)",
+  "font.script.ja": "Japonés (日本語)",
+  "font.script.ko": "Coreano (한국어)"
+}

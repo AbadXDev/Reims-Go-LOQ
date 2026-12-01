@@ -6,7 +6,7 @@ import { app, config, driver, host, installer, plugin, reims, runtime, version }
 /** A generated class as a plain data shape (no convertValues helper). */
 type Model<T> = Omit<T, 'convertValues'>
 
-export type BuiltinLocale = 'zh-CN' | 'en-US'
+export type BuiltinLocale = 'zh-CN' | 'en-US' | 'es-ES'
 export type Locale = BuiltinLocale | (string & {})
 
 export type Config = Model<config.Config> & {

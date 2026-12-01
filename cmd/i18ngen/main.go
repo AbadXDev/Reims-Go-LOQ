@@ -1,6 +1,6 @@
 // Command i18ngen compiles and validates the canonical JSON message catalogs
-// under locales/{zh-CN,en-US}/*.json, enforcing:
-//   - 100% key parity between zh-CN and en-US in every domain
+// under locales/{zh-CN,en-US,es-ES}/*.json, enforcing:
+//   - 100% key parity between zh-CN, en-US and es-ES in every domain
 //   - valid lightweight ICU AST syntax across every entry
 //   - identical {var} placeholder sets between zh-CN, en-US, and optional $params
 //
@@ -24,10 +24,10 @@ import (
 )
 
 var (
-	allDomains      = []string{"core", "vm", "wizard", "settings", "plugins", "native", "macos-glossary"}
-	goDomains       = []string{"native", "macos-glossary", "core"}
-	feEagerDomains  = []string{"core", "vm"}
-	feLazyDomains   = []string{"wizard", "settings", "plugins"}
+	allDomains     = []string{"core", "vm", "wizard", "settings", "plugins", "native", "macos-glossary"}
+	goDomains      = []string{"native", "macos-glossary", "core"}
+	feEagerDomains = []string{"core", "vm"}
+	feLazyDomains  = []string{"wizard", "settings", "plugins"}
 )
 
 type parsedEntry struct {
@@ -46,6 +46,7 @@ func main() {
 
 	zhByDomain := make(map[string]map[string]parsedEntry)
 	enByDomain := make(map[string]map[string]parsedEntry)
+	esByDomain := make(map[string]map[string]parsedEntry)
 	keyOwnerDomain := make(map[string]string)
 
 	var validationErrors []string
@@ -64,6 +65,12 @@ func main() {
 			fmt.Fprintf(os.Stderr, "i18ngen: read %s: %v\n", enPath, err)
 			os.Exit(1)
 		}
+		esPath := filepath.Join(root, "locales", "es-ES", dom+".json")
+		esMap, err := readCatalogFile(esPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "i18ngen: read %s: %v\n", esPath, err)
+			os.Exit(1)
+		}
 
 		for k := range zhMap {
 			if prevDom, exists := keyOwnerDomain[k]; exists {
@@ -73,10 +80,18 @@ func main() {
 			if _, ok := enMap[k]; !ok {
 				validationErrors = append(validationErrors, fmt.Sprintf("[%s] key %q exists in zh-CN but missing in en-US", dom, k))
 			}
+			if _, ok := esMap[k]; !ok {
+				validationErrors = append(validationErrors, fmt.Sprintf("[%s] key %q exists in zh-CN but missing in es-ES", dom, k))
+			}
 		}
 		for k := range enMap {
 			if _, ok := zhMap[k]; !ok {
 				validationErrors = append(validationErrors, fmt.Sprintf("[%s] key %q exists in en-US but missing in zh-CN", dom, k))
+			}
+		}
+		for k := range esMap {
+			if _, ok := zhMap[k]; !ok {
+				validationErrors = append(validationErrors, fmt.Sprintf("[%s] key %q exists in es-ES but missing in zh-CN", dom, k))
 			}
 		}
 
@@ -87,6 +102,10 @@ func main() {
 				continue
 			}
 			ee, ok := enMap[k]
+			if !ok {
+				continue
+			}
+			se, ok := esMap[k]
 			if !ok {
 				continue
 			}
@@ -102,6 +121,21 @@ func main() {
 			}
 			if !reflect.DeepEqual(zhVars, enVars) {
 				validationErrors = append(validationErrors, fmt.Sprintf("[%s] placeholder mismatch for %q: zh-CN=%v vs en-US=%v", dom, k, zhVars, enVars))
+			}
+			_, esVars, sErr := i18n.ParseICU(se.Message)
+			if sErr != nil {
+				validationErrors = append(validationErrors, fmt.Sprintf("[%s] es-ES %q invalid ICU syntax: %v", dom, k, sErr))
+				continue
+			}
+			if !reflect.DeepEqual(zhVars, esVars) {
+				validationErrors = append(validationErrors, fmt.Sprintf("[%s] placeholder mismatch for %q: zh-CN=%v vs es-ES=%v", dom, k, zhVars, esVars))
+			}
+			if len(se.Params) > 0 {
+				decl := append([]string(nil), se.Params...)
+				sort.Strings(decl)
+				if !reflect.DeepEqual(decl, esVars) {
+					validationErrors = append(validationErrors, fmt.Sprintf("[%s] es-ES $params %v does not match template vars %v for %q", dom, se.Params, esVars, k))
+				}
 			}
 			if len(ze.Params) > 0 {
 				decl := append([]string(nil), ze.Params...)
@@ -121,6 +155,7 @@ func main() {
 
 		zhByDomain[dom] = zhMap
 		enByDomain[dom] = enMap
+		esByDomain[dom] = esMap
 	}
 
 	if len(validationErrors) > 0 {
@@ -130,11 +165,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := writeGoCatalog(root, zhByDomain, enByDomain); err != nil {
+	if err := writeGoCatalog(root, zhByDomain, enByDomain, esByDomain); err != nil {
 		fmt.Fprintf(os.Stderr, "i18ngen: write Go catalog: %v\n", err)
 		os.Exit(1)
 	}
-	if err := writeFrontendCatalogs(root, zhByDomain, enByDomain); err != nil {
+	if err := writeFrontendCatalogs(root, zhByDomain, enByDomain, esByDomain); err != nil {
 		fmt.Fprintf(os.Stderr, "i18ngen: write frontend catalogs: %v\n", err)
 		os.Exit(1)
 	}
@@ -188,9 +223,10 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEntry) error {
+func writeGoCatalog(root string, zhByDom, enByDom, esByDom map[string]map[string]parsedEntry) error {
 	zhMerged := make(map[string]string)
 	enMerged := make(map[string]string)
+	esMerged := make(map[string]string)
 	params := make(map[string][]string)
 
 	for _, dom := range goDomains {
@@ -210,6 +246,9 @@ func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEn
 		for k, e := range enByDom[dom] {
 			enMerged[k] = e.Message
 		}
+		for k, e := range esByDom[dom] {
+			esMerged[k] = e.Message
+		}
 	}
 
 	keys := sortedKeys(zhMerged)
@@ -223,6 +262,10 @@ func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEn
 	b.WriteString("\t},\n\tEnUS: {\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "\t\t%q: %q,\n", k, enMerged[k])
+	}
+	b.WriteString("\t},\n\tEsES: {\n")
+	for _, k := range keys {
+		fmt.Fprintf(&b, "\t\t%q: %q,\n", k, esMerged[k])
 	}
 	b.WriteString("\t},\n}\n\n")
 
@@ -241,7 +284,7 @@ func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEn
 	return os.WriteFile(filepath.Join(root, "internal/i18n/catalog_gen.go"), b.Bytes(), 0o644)
 }
 
-func writeFrontendCatalogs(root string, zhByDom, enByDom map[string]map[string]parsedEntry) error {
+func writeFrontendCatalogs(root string, zhByDom, enByDom, esByDom map[string]map[string]parsedEntry) error {
 	feDir := filepath.Join(root, "frontend/src/i18n")
 	domDir := filepath.Join(feDir, "domains")
 	if err := os.MkdirAll(domDir, 0o755); err != nil {
@@ -255,11 +298,15 @@ func writeFrontendCatalogs(root string, zhByDom, enByDom map[string]map[string]p
 	for _, dom := range feDomains {
 		zhMap := make(map[string]string)
 		enMap := make(map[string]string)
+		esMap := make(map[string]string)
 		for k, v := range zhByDom[dom] {
 			zhMap[k] = v.Message
 		}
 		for k, v := range enByDom[dom] {
 			enMap[k] = v.Message
+		}
+		for k, v := range esByDom[dom] {
+			esMap[k] = v.Message
 		}
 		if dom == "core" {
 			for k, v := range zhByDom["macos-glossary"] {
@@ -267,6 +314,9 @@ func writeFrontendCatalogs(root string, zhByDom, enByDom map[string]map[string]p
 			}
 			for k, v := range enByDom["macos-glossary"] {
 				enMap[k] = v.Message
+			}
+			for k, v := range esByDom["macos-glossary"] {
+				esMap[k] = v.Message
 			}
 		}
 
@@ -297,9 +347,14 @@ func writeFrontendCatalogs(root string, zhByDom, enByDom map[string]map[string]p
 		for _, k := range keys {
 			fmt.Fprintf(&b, "  %s: %s,\n", tsQuoted(k), tsQuoted(enMap[k]))
 		}
+		b.WriteString("}\n\n")
+		fmt.Fprintf(&b, "export const %sEs: Record<string, string> = {\n", dom)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "  %s: %s,\n", tsQuoted(k), tsQuoted(esMap[k]))
+		}
 		b.WriteString("}\n")
 		if isLazy {
-			fmt.Fprintf(&b, "\nregisterBuiltinDomain(%sZh, %sEn)\n", dom, dom)
+			fmt.Fprintf(&b, "\nregisterBuiltinDomain(%sZh, %sEn, %sEs)\n", dom, dom, dom)
 		}
 
 		if err := os.WriteFile(filepath.Join(domDir, dom+".gen.ts"), b.Bytes(), 0o644); err != nil {

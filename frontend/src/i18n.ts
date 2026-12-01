@@ -22,6 +22,7 @@ export interface ParsedAppError {
 const BUILTIN_LOCALES: readonly LocaleOption[] = [
   { value: 'zh-CN', label: '简体中文', builtin: true },
   { value: 'en-US', label: 'English', builtin: true },
+  { value: 'es-ES', label: 'Español', builtin: true },
 ]
 
 // Active plugin-contributed language packs keyed by canonical BCP-47 locale tag.
@@ -84,7 +85,7 @@ export function localeDir(locale: Locale): 'ltr' | 'rtl' {
 }
 
 function isBuiltinLocale(locale: string): locale is BuiltinLocale {
-  return locale === 'zh-CN' || locale === 'en-US'
+  return locale === 'zh-CN' || locale === 'en-US' || locale === 'es-ES'
 }
 
 export function canonicalizeTag(raw: string | undefined): string {
@@ -94,6 +95,7 @@ export function canonicalizeTag(raw: string | undefined): string {
   if (low === 'auto') return 'auto'
   if (low === 'zh' || low === 'zh-cn' || low === 'zh-hans' || low === 'zh-hans-cn') return 'zh-CN'
   if (low === 'en' || low === 'en-us') return 'en-US'
+  if (low === 'es' || low === 'es-es') return 'es-ES'
   if (low === 'en-xa' || low === 'qps-ploc') return 'en-XA'
   const parts = clean.split('-').filter(Boolean)
   if (parts.length === 0) return ''
@@ -116,7 +118,12 @@ export function buildFallbackChain(locale: Locale, packs?: ResolvedLocalePack[] 
   const start = !rawCanon || rawCanon === 'auto' ? 'zh-CN' : rawCanon
   const out: string[] = []
   const seen = new Set<string>()
-  const anchors = primarySubtag(start) === 'zh' ? ['zh-CN', 'en-US'] : ['en-US', 'zh-CN']
+  const anchors =
+    primarySubtag(start) === 'zh'
+      ? ['zh-CN', 'en-US']
+      : primarySubtag(start) === 'es'
+        ? ['es-ES', 'en-US']
+        : ['en-US', 'zh-CN']
   const addWithLimit = (cand: string, limit: number) => {
     if (!cand || cand === 'auto' || out.length >= limit || seen.has(cand)) return
     seen.add(cand)
@@ -200,11 +207,13 @@ export function resolveActiveLocale(
       return cand
     }
   }
-  return isZhLocale(target) ? 'zh-CN' : 'en-US'
+  if (isZhLocale(target)) return 'zh-CN'
+  if (primarySubtag(target) === 'es') return 'es-ES'
+  return 'en-US'
 }
 
 /**
- * Returns selectable UI languages: System Default ("auto"), built-in zh-CN & en-US,
+ * Returns selectable UI languages: System Default ("auto"), built-in zh-CN, en-US & es-ES,
  * active plugin language packs, and (in dev mode or when active) en-XA pseudo-locale.
  */
 export function getLocaleOptions(

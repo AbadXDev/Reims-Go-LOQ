@@ -20,10 +20,10 @@ func defInstallGuide(ver string, cb HostCallbacks, desiredFn func(string, bool) 
 			Schema:  1,
 			ID:      IDInstallGuide,
 			Version: ver,
-			Name:    plugin.LocalizedText{ZhCN: "虚拟机窗口安装引导", EnUS: "VM Window Install Guide"},
+			Name:    plugin.LocalizedText{ZhCN: "虚拟机窗口安装引导", EnUS: "VM Window Install Guide", Extra: map[string]string{"es-ES": "Guía de instalación en la ventana de la máquina virtual"}},
 			Description: plugin.LocalizedText{
 				ZhCN: "在虚拟机窗口旁悬浮展示 macOS 安装与恢复分步引导，支持键入命令、退出恢复模式与重启续接",
-				EnUS: "Floating step-by-step macOS installation and recovery guide on the VM window, with command typing, recovery handoff and restart resume",
+				EnUS: "Floating step-by-step macOS installation and recovery guide on the VM window, with command typing, recovery handoff and restart resume", Extra: map[string]string{"es-ES": "Guía flotante paso a paso de instalación y recuperación de macOS en la ventana de la máquina virtual, con escritura de comandos, traspaso a Recuperación y reanudación tras reinicio"},
 			},
 			Publisher:      "Reims-Go",
 			License:        "Apache-2.0",

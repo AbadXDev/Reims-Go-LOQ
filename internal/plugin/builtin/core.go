@@ -127,10 +127,10 @@ func defCore(ver string, cb HostCallbacks) plugin.PluginDef {
 			Schema:  1,
 			ID:      IDCore,
 			Version: ver,
-			Name:    plugin.LocalizedText{ZhCN: "Reims-Go 核心", EnUS: "Reims-Go Core"},
+			Name:    plugin.LocalizedText{ZhCN: "Reims-Go 核心", EnUS: "Reims-Go Core", Extra: map[string]string{"es-ES": "Núcleo de Reims-Go"}},
 			Description: plugin.LocalizedText{
 				ZhCN: "虚拟机驱动、默认外观、启动准备与宿主兼容补偿，始终启用",
-				EnUS: "VM driver, default look, start preparation and host workarounds; always on",
+				EnUS: "VM driver, default look, start preparation and host workarounds; always on", Extra: map[string]string{"es-ES": "Controlador de máquinas virtuales, aspecto predeterminado, preparación de arranque y soluciones de compatibilidad del equipo anfitrión; siempre activo"},
 			},
 			Publisher:      "Reims-Go",
 			License:        "Apache-2.0",
@@ -139,21 +139,21 @@ func defCore(ver string, cb HostCallbacks) plugin.PluginDef {
 			Contributes: plugin.Contributes{
 				Themes: []plugin.ThemeContribution{{
 					ID:         IDThemeDefault,
-					Name:       plugin.LocalizedText{ZhCN: "默认主题", EnUS: "Default"},
+					Name:       plugin.LocalizedText{ZhCN: "默认主题", EnUS: "Default", Extra: map[string]string{"es-ES": "Predeterminado"}},
 					Appearance: "both",
 				}},
 			},
 			Settings: &plugin.SettingsSchema{
-				Title: plugin.LocalizedText{ZhCN: "宿主兼容补偿", EnUS: "Host workarounds"},
+				Title: plugin.LocalizedText{ZhCN: "宿主兼容补偿", EnUS: "Host workarounds", Extra: map[string]string{"es-ES": "Soluciones de compatibilidad del anfitrión"}},
 				Scope: "app",
 				Order: []string{SettingWHPXFallback, SettingWin10ColdReboot},
 				Properties: map[string]plugin.SettingProperty{
 					SettingWHPXFallback: {
 						Type:  "boolean",
-						Title: plugin.LocalizedText{ZhCN: "WHPX 兼容降级", EnUS: "WHPX compatibility fallback"},
+						Title: plugin.LocalizedText{ZhCN: "WHPX 兼容降级", EnUS: "WHPX compatibility fallback", Extra: map[string]string{"es-ES": "Alternativa de compatibilidad WHPX"}},
 						Description: plugin.LocalizedText{
 							ZhCN: "宿主不支持嵌套虚拟化属性时自动加 kernel-irqchip=off，避免首次启动崩溃。只在排查问题时关闭",
-							EnUS: "Adds kernel-irqchip=off when the host rejects the nested-virtualization property, avoiding a first-boot crash. Turn off only to troubleshoot",
+							EnUS: "Adds kernel-irqchip=off when the host rejects the nested-virtualization property, avoiding a first-boot crash. Turn off only to troubleshoot", Extra: map[string]string{"es-ES": "Añade kernel-irqchip=off cuando el equipo anfitrión rechaza la propiedad de virtualización anidada, para evitar un fallo en el primer arranque. Desactívalo solo para diagnosticar problemas"},
 						},
 						Default: true,
 						Effect:  "next_start",
@@ -161,10 +161,10 @@ func defCore(ver string, cb HostCallbacks) plugin.PluginDef {
 					},
 					SettingWin10ColdReboot: {
 						Type:  "boolean",
-						Title: plugin.LocalizedText{ZhCN: "Windows 10 冷重启补偿", EnUS: "Windows 10 cold-reboot workaround"},
+						Title: plugin.LocalizedText{ZhCN: "Windows 10 冷重启补偿", EnUS: "Windows 10 cold-reboot workaround", Extra: map[string]string{"es-ES": "Solución de reinicio en frío de Windows 10"}},
 						Description: plugin.LocalizedText{
 							ZhCN: "Windows 10 上 macOS 重启后自动重新启动虚拟机。只在排查问题时关闭",
-							EnUS: "On Windows 10, starts the VM again after macOS reboots. Turn off only to troubleshoot",
+							EnUS: "On Windows 10, starts the VM again after macOS reboots. Turn off only to troubleshoot", Extra: map[string]string{"es-ES": "En Windows 10, vuelve a iniciar la máquina virtual después de que macOS se reinicia. Desactívalo solo para diagnosticar problemas"},
 						},
 						Default: true,
 						Effect:  "next_start",

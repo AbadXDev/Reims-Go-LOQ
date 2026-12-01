@@ -1,0 +1,252 @@
+{
+  "sidebarVMs": "Máquinas virtuales",
+  "sidebarSystem": "Sistema",
+  "sidebarHost": "Motor",
+  "sidebarPlugins": "Plugins",
+  "sidebarSettings": "Ajustes",
+  "sidebarInstallers": "Instaladores",
+  "installersRetry": "Reintentar",
+  "emptyVMs": "Sin máquinas virtuales",
+  "hostReady": "Listo",
+  "hostNeedsAction": "Necesita atención",
+  "minimize": "Minimizar",
+  "maximize": "Maximizar",
+  "closeWindow": "Cerrar",
+  "themeSwitchDark": "Cambiar a apariencia oscura",
+  "themeSwitchLight": "Cambiar a apariencia clara",
+  "copyTechInfo": "Copiar detalles técnicos",
+  "resizeLogPanel": "Arrastra para ajustar el panel de registros",
+  "logButton": "Registros",
+  "footerMemTip": "Memoria del sistema: {used} GB en uso / {total} GB en total ({avail} GB libres)",
+  "footerRunningVMs": {
+    "message": "{n, plural, one {# en ejecución} other {# en ejecución}}",
+    "$comment": "Conteo de máquinas virtuales en ejecución en la barra de estado inferior"
+  },
+  "footerMemLabel": "Memoria",
+  "footerMemValue": "{used} / {total} GB",
+  "footerDiskLabel": "Disco",
+  "footerDiskValue": "{gb} GB libres",
+  "footerDiskTip": "Carpeta de datos de la VM: {dir}",
+  "footerHostIssue": "Virtualización no lista",
+  "footerHostIssueTip": "Abre la página Motor para ver qué necesita atención",
+  "menuBar": "Barra de menús",
+  "menuVM": "VM",
+  "menuView": "Ver",
+  "menuHelp": "Ayuda",
+  "newVMEllipsis": "Nueva máquina virtual…",
+  "deleteEllipsis": "Eliminar…",
+  "sidebarLabel": "Barra lateral",
+  "showSidebar": "Mostrar barra lateral",
+  "hideSidebar": "Ocultar barra lateral",
+  "appearance": "Apariencia",
+  "helpProjectPage": "Página del proyecto",
+  "helpReportIssue": "Reportar un problema",
+  "helpCheckUpdate": "Buscar actualizaciones…",
+  "helpAbout": "Acerca de Reims-Go",
+  "updateCapsuleAvailable": "{v} disponible",
+  "updateCapsuleDownloading": "Descargando actualización",
+  "updateCapsuleDownloadingPct": "Descargando {p}%",
+  "updateCapsuleReady": "{v} listo",
+  "updateCapsuleFailed": "La descarga de la actualización falló",
+  "updateCapsuleOpen": "Detalles de la actualización",
+  "updateDownload": "Descargar",
+  "updateRestart": "Reiniciar para instalar",
+  "updateRetry": "Reintentar",
+  "updateCancel": "Cancelar descarga",
+  "updateLater": "Recuérdame más tarde",
+  "updateFailed": "La actualización falló",
+  "updateDoneToast": "Actualizado a {v}",
+  "updateConfirmTitle": "Reiniciar para instalar {v}",
+  "updateConfirmBody": {
+    "message": "{n, plural, one {# VM está en ejecución. Seguirá en ejecución, mientras el portapapeles, las carpetas compartidas y el puente de entrada se pausan unos segundos hasta que Reims-Go vuelva.} other {# VM están en ejecución. Seguirán en ejecución, mientras el portapapeles, las carpetas compartidas y el puente de entrada se pausan unos segundos hasta que Reims-Go vuelva.}}",
+    "$comment": "Texto del cuadro de confirmación de reinicio para la actualización dentro de la app"
+  },
+  "updateConfirmWin10": "Este equipo con Windows 10 depende de la solución de reinicio en frío: la próxima vez que macOS se reinicie en estas VM, inicia la VM de nuevo a mano.",
+  "taskAppUpdate": "Descargando Reims-Go {v}",
+  "settingsAbout": "Acerca de",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "themeSystem": "Sistema",
+  "toastSSHConfigWritten": "Se escribió Host {alias}",
+  "toastSSHUserSaved": "Nombre de usuario SSH guardado",
+  "failSSH": "La acción SSH falló",
+  "logSearchPlaceholder": "Filtrar registros…",
+  "logErrorsOnly": "Errores y advertencias",
+  "logCopy": "Copiar registros",
+  "newVM": "Nueva máquina virtual",
+  "start": {
+    "message": "Iniciar",
+    "$comment": "Botón de acción principal: iniciar la máquina virtual",
+    "$maxLength": 16
+  },
+  "starting": "Iniciando",
+  "stop": {
+    "message": "Apagar",
+    "$comment": "Botón: apagar la máquina virtual con normalidad (apagado ACPI)",
+    "$maxLength": 16
+  },
+  "restart": "Reiniciar",
+  "forceStop": "Forzar apagado",
+  "eject": "Expulsar instalador",
+  "settings": "Ajustes",
+  "more": {
+    "message": "Más",
+    "$comment": "Botón de menú desplegable: mostrar más acciones",
+    "$maxLength": 14
+  },
+  "openFolder": "Mostrar en carpeta",
+  "delete": "Eliminar…",
+  "viewLogs": "Ver registros",
+  "refresh": "Actualizar",
+  "copy": "Copiar",
+  "clear": "Limpiar",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "save": "Guardar",
+  "jumpLatest": "Ir al más reciente",
+  "expandLogs": "Mostrar registros",
+  "collapseLogs": "Ocultar registros",
+  "off": {
+    "message": "Desactivado",
+    "$comment": "Valor de estado del interruptor: desactivado (palabra de estado, no botón de acción)",
+    "$maxLength": 12
+  },
+  "logActivity": "Actividad",
+  "logSerial": "Serie",
+  "logQemu": "QEMU",
+  "logsEmpty": "Aún no hay registros",
+  "taskDownload": "Descargando macOS {v}",
+  "taskRecoveryDownload": "Descargando recuperación en línea para {name}",
+  "taskCreate": "Creando {name}",
+  "tasksRunning": {
+    "message": "{n, plural, one {# tarea en ejecución} other {# tareas en ejecución}}",
+    "$comment": "Resumen de la cola de tareas en segundo plano inferior"
+  },
+  "pauseDownload": "Pausar descarga",
+  "cancelCreate": "Cancelar creación",
+  "cancelQueue": "Cancelar descarga en cola",
+  "installersDownloading": "Descargando",
+  "installersQueuedDesc": "Esperando a que termine la descarga actual",
+  "toastInstallerReady": "Instalador de macOS {v} listo",
+  "toastDownloadPaused": "Pausado — al descargar de nuevo continúa donde se detuvo",
+  "toastQueueCanceled": "Eliminado de la cola de descarga",
+  "toastCreateCanceled": "Se canceló la creación de {name}",
+  "toastCreateCanceledPartial": "El progreso descargado se conserva; reanuda cuando quieras o edita y reintenta",
+  "failDownload": "La descarga falló",
+  "taskRuntime": "Instalando entorno de ejecución {v}",
+  "toastRuntimeReady": "Entorno de ejecución {v} instalado",
+  "failRuntime": "La instalación del entorno de ejecución falló",
+  "toastSaved": "Guardado",
+  "toastSavedNextStart": "Guardado — se aplica en el próximo inicio",
+  "toastCopied": "Copiado",
+  "failGeneric": "Algo salió mal",
+  "noRuntimeAlert": "Importa primero un entorno de ejecución en Motor",
+  "importRuntime": "Importar entorno de ejecución",
+  "gpuWarnAmdLegacy": "AMD Vega/Polaris en Windows presenta problemas conocidos de pantalla negra y pérdida de dispositivo en el proyecto original ({ref}); prefiere otra GPU dedicada o usa VMware SVGA por ahora",
+  "gpuWarnAmdRdna2": "Esta GPU AMD presenta problemas conocidos de pérdida de dispositivo en Windows en el proyecto original ({ref}); actualiza los controladores o usa VMware SVGA si se congela",
+  "gpuErrVulkanTooOld": "Vulkan {ver} está por debajo del mínimo requerido 1.3; actualiza los controladores de la GPU o usa VMware SVGA",
+  "gpuErrMissingExt": "Faltan extensiones de Vulkan requeridas ({ext}); actualiza los controladores de la GPU o usa VMware SVGA",
+  "gpuErrVulkanCpu": "La implementación de Vulkan por software no puede acelerar la vGPU; usa VMware SVGA",
+  "resolution": "Resolución",
+  "displays": "Pantallas",
+  "borderless": "Pantalla completa sin bordes",
+  "toastCreated": "{name} creado",
+  "failCreate": "No se pudo crear {name}",
+  "backToEdit": "Editar y reintentar",
+  "settingsEllipsis": "Ajustes…",
+  "resLooksLike": "Parece {w} × {h}",
+  "affinityMenu": "Afinidad del procesador…",
+  "toastAffinityApplied": "Afinidad del procesador aplicada ({count} CPU lógicas · {mask})",
+  "toastAffinitySaved": "Afinidad del procesador guardada para el próximo inicio",
+  "hostDisplayHint": "Pantalla principal {w}×{h} al {scale}%",
+  "hidpiTipFullscreen": "En una ventana, macOS se ejecuta a 1x con texto borroso; la pantalla completa ofrece HiDPI",
+  "hidpiTipScale": "macOS se ejecuta a 1x en esta pantalla, con texto borroso; una escala de Windows del 150% o más ofrece HiDPI",
+  "hidpiTipUnavailable": "Esta pantalla tiene muy pocos píxeles; macOS se ejecuta a 1x",
+  "shortcutBarFullscreen": "Alternar pantalla completa",
+  "shortcutBarRelease": "Liberar teclado y mouse",
+  "guestLang": "Idioma del sistema macOS",
+  "toastBorderlessUpdated": "Preferencia de inicio en pantalla completa guardada",
+  "toastBorderlessNextStart": "Inicio en pantalla completa guardado — se aplica en el próximo reinicio",
+  "on": {
+    "message": "Activado",
+    "$comment": "Valor de estado del interruptor: activado (palabra de estado, no botón de acción)",
+    "$maxLength": 12
+  },
+  "safeModeBanner": "El modo seguro está activo: todos los plugins de terceros están desactivados y se restauró el tema integrado",
+  "safeModeManagePlugins": "Administrar plugins",
+  "panelLoadFailed": "El panel no se pudo cargar",
+  "pluginSafeModeShort": "Modo seguro",
+  "sidebarItemAria": "{label}, {state}",
+  "localeAuto": {
+    "message": "Predeterminado del sistema",
+    "$comment": "Primera opción del selector de idioma: sigue el idioma de visualización de Windows y coincide con los paquetes de idioma instalados"
+  },
+  "localeAutoDetail": {
+    "message": "Actual: {tag}",
+    "$comment": "Etiqueta del idioma del sistema detectado que se muestra a la derecha de la opción de seguir el sistema"
+  },
+  "errRawDetailsToggle": {
+    "message": "Detalles técnicos",
+    "$comment": "Botón para expandir el registro de error sin procesar en el cuadro de error (norma de diseño §7.1)"
+  },
+  "errCopyDetails": {
+    "message": "Copiar detalles de diagnóstico",
+    "$comment": "Copia con un clic el código de error y la pila técnica sin procesar para enviar un Issue"
+  },
+  "uptimeHoursMinutes": {
+    "message": "{h}h {m}m",
+    "$comment": "Tiempo de ejecución de la máquina virtual (horas y minutos)"
+  },
+  "uptimeMinutesSeconds": {
+    "message": "{m}m {s}s",
+    "$comment": "Tiempo de ejecución de la máquina virtual (minutos y segundos)"
+  },
+  "uptimeSeconds": {
+    "message": "{s}s",
+    "$comment": "Tiempo de ejecución de la máquina virtual (menos de 1 minuto)"
+  },
+  "guestLangZhHansUS": {
+    "message": "Chino simplificado",
+    "$comment": "Nombre del idioma del sistema macOS invitado: chino simplificado"
+  },
+  "guestLangZhHantUS": {
+    "message": "Chino tradicional",
+    "$comment": "Nombre del idioma del sistema macOS invitado: chino tradicional"
+  },
+  "guestLangEnUS": {
+    "message": "Inglés (EE. UU.)",
+    "$comment": "Nombre del idioma del sistema macOS invitado: inglés de EE. UU."
+  },
+  "guestLangJaJP": {
+    "message": "Japonés",
+    "$comment": "Nombre del idioma del sistema macOS invitado: japonés"
+  },
+  "guestLangKoKR": {
+    "message": "Coreano",
+    "$comment": "Nombre del idioma del sistema macOS invitado: coreano"
+  },
+  "guestKbdUSRecommended": {
+    "message": "Teclado de EE. UU., recomendado",
+    "$comment": "Subtítulo de la distribución de teclado invitada (escribir comandos en la terminal sin errores)"
+  },
+  "guestKbdUS": {
+    "message": "Teclado de EE. UU.",
+    "$comment": "Subtítulo de la distribución de teclado invitada: teclado de EE. UU."
+  },
+  "guestKbdPinyin": {
+    "message": "Pinyin",
+    "$comment": "Subtítulo de la distribución de teclado invitada: método de entrada pinyin simplificado"
+  },
+  "errorBoundaryTitle": {
+    "message": "Algo salió mal en la ventana",
+    "$comment": "Título de respaldo del límite de errores principal de React"
+  },
+  "errorBoundaryReload": {
+    "message": "Recargar ventana",
+    "$comment": "Botón de recuperación del límite de errores principal de React"
+  },
+  "fontMissingFoDHint": {
+    "message": "Las fuentes opcionales {script} de Windows no están instaladas; el texto de las ventanas nativas puede usar glifos de respaldo. Instálalas en Configuración de Windows › Aplicaciones › Características opcionales.",
+    "$comment": "Aviso no bloqueante cuando a un Windows solo en inglés le faltan los paquetes de fuentes bajo demanda (FoD) de Asia Oriental"
+  }
+}

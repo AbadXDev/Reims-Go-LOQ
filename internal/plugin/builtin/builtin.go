@@ -41,14 +41,14 @@ const (
 // HostCallbacks connects builtin extensions to host runtime services without
 // creating an import cycle with internal/app.
 type HostCallbacks struct {
-	GetConfig        func() config.Config
-	Log              func(source, line string)
-	EnsureGuestTools    func() (*guesttools.Server, int, error)
-	StopGuestTools      func()
-	ValidateDriveConfig func(guesttools.VMConfig) guesttools.VMConfig
-	OnIMEText           func(target host.IMETarget, text string)
-	StartColdReboot  func(vmName, qmpAddr string)
-	CancelColdReboot func(vmName string)
+	GetConfig              func() config.Config
+	Log                    func(source, line string)
+	EnsureGuestTools       func() (*guesttools.Server, int, error)
+	StopGuestTools         func()
+	ValidateDriveConfig    func(guesttools.VMConfig) guesttools.VMConfig
+	OnIMEText              func(target host.IMETarget, text string)
+	StartColdReboot        func(vmName, qmpAddr string)
+	CancelColdReboot       func(vmName string)
 	VMSharedDir            func(vmName string) string
 	GuestToolsImg          func(vmName string) string
 	OnInstallGuidesChanged func()
@@ -93,10 +93,10 @@ func defGuestTools(ver string, cb HostCallbacks, desiredFn func(string, bool) bo
 			Schema:  1,
 			ID:      IDGuestTools,
 			Version: ver,
-			Name:    plugin.LocalizedText{ZhCN: "Guest Tools 传输服务", EnUS: "Guest Tools Transport"},
+			Name:    plugin.LocalizedText{ZhCN: "Guest Tools 传输服务", EnUS: "Guest Tools Transport", Extra: map[string]string{"es-ES": "Servicio de transporte de Guest Tools"}},
 			Description: plugin.LocalizedText{
 				ZhCN: "宿主与虚拟机之间的通信通道，支撑共享文件夹和防休眠",
-				EnUS: "Host–guest channel behind shared folders and keep-awake",
+				EnUS: "Host–guest channel behind shared folders and keep-awake", Extra: map[string]string{"es-ES": "Canal entre el equipo anfitrión y la máquina virtual que sustenta las carpetas compartidas y mantener despierto el equipo"},
 			},
 			Publisher:      "Reims-Go",
 			License:        "Apache-2.0",
@@ -127,8 +127,8 @@ func defGuestTools(ver string, cb HostCallbacks, desiredFn func(string, bool) bo
 
 			sc.Registry().RegisterVMCard(sc, plugin.VMCardContribution{
 				ID:    "guest-tools-transport",
-				Title: plugin.LocalizedText{ZhCN: "宿客协作通道", EnUS: "Guest Tools Bridge"},
-				Value: plugin.LocalizedText{ZhCN: "已就绪", EnUS: "Ready"},
+				Title: plugin.LocalizedText{ZhCN: "宿客协作通道", EnUS: "Guest Tools Bridge", Extra: map[string]string{"es-ES": "Puente de Guest Tools"}},
+				Value: plugin.LocalizedText{ZhCN: "已就绪", EnUS: "Ready", Extra: map[string]string{"es-ES": "Listo"}},
 				Badge: "ok",
 				When:  "capability:guest_tools",
 			})
@@ -200,10 +200,10 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 			Schema:  1,
 			ID:      IDClipboard,
 			Version: ver,
-			Name:    plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync"},
+			Name:    plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync", Extra: map[string]string{"es-ES": "Sincronización del portapapeles"}},
 			Description: plugin.LocalizedText{
 				ZhCN: "在 Windows 和 macOS 之间同步复制的文本与截图",
-				EnUS: "Sync copied text and screenshots between Windows and macOS",
+				EnUS: "Sync copied text and screenshots between Windows and macOS", Extra: map[string]string{"es-ES": "Sincroniza el texto y las capturas copiadas entre Windows y macOS"},
 			},
 			Publisher:      "Reims-Go",
 			License:        "Apache-2.0",
@@ -211,14 +211,14 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 			Permissions:    []string{"host:clipboard", "ui:slot"},
 			DefaultEnabled: true,
 			Settings: &plugin.SettingsSchema{
-				Title: plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync"},
+				Title: plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync", Extra: map[string]string{"es-ES": "Sincronización del portapapeles"}},
 				Group: "collaboration",
 				Scope: "vm",
 				Order: []string{"enabled", "direction", "sync_images", "max_image_mb"},
 				Properties: map[string]plugin.SettingProperty{
 					"enabled": {
 						Type:    "boolean",
-						Title:   plugin.LocalizedText{ZhCN: "启用剪贴板互通", EnUS: "Enable clipboard sync"},
+						Title:   plugin.LocalizedText{ZhCN: "启用剪贴板互通", EnUS: "Enable clipboard sync", Extra: map[string]string{"es-ES": "Activar sincronización del portapapeles"}},
 						Default: true,
 						Effect:  "immediate",
 						Scope:   "vm",
@@ -226,12 +226,12 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 					},
 					"direction": {
 						Type:  "string",
-						Title: plugin.LocalizedText{ZhCN: "同步方向", EnUS: "Sync direction"},
+						Title: plugin.LocalizedText{ZhCN: "同步方向", EnUS: "Sync direction", Extra: map[string]string{"es-ES": "Dirección de sincronización"}},
 						Enum:  []string{"bidirectional", "host-to-guest", "guest-to-host"},
 						EnumLabels: []plugin.LocalizedText{
-							{ZhCN: "双向同步", EnUS: "Bidirectional"},
-							{ZhCN: "仅宿主到虚拟机", EnUS: "Host to guest only"},
-							{ZhCN: "仅虚拟机到宿主", EnUS: "Guest to host only"},
+							{ZhCN: "双向同步", EnUS: "Bidirectional", Extra: map[string]string{"es-ES": "Bidireccional"}},
+							{ZhCN: "仅宿主到虚拟机", EnUS: "Host to guest only", Extra: map[string]string{"es-ES": "Solo del anfitrión a la máquina virtual"}},
+							{ZhCN: "仅虚拟机到宿主", EnUS: "Guest to host only", Extra: map[string]string{"es-ES": "Solo de la máquina virtual al anfitrión"}},
 						},
 						Default: "bidirectional",
 						Effect:  "immediate",
@@ -240,7 +240,7 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 					},
 					"sync_images": {
 						Type:    "boolean",
-						Title:   plugin.LocalizedText{ZhCN: "同步剪贴板图片", EnUS: "Sync clipboard images"},
+						Title:   plugin.LocalizedText{ZhCN: "同步剪贴板图片", EnUS: "Sync clipboard images", Extra: map[string]string{"es-ES": "Sincronizar imágenes del portapapeles"}},
 						Default: true,
 						Effect:  "immediate",
 						Scope:   "vm",
@@ -248,7 +248,7 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 					},
 					"max_image_mb": {
 						Type:    "integer",
-						Title:   plugin.LocalizedText{ZhCN: "图片大小上限 (MB)", EnUS: "Max image size (MB)"},
+						Title:   plugin.LocalizedText{ZhCN: "图片大小上限 (MB)", EnUS: "Max image size (MB)", Extra: map[string]string{"es-ES": "Tamaño máximo de imagen (MB)"}},
 						Default: 16,
 						Minimum: &minMB,
 						Maximum: &maxMB,
@@ -279,15 +279,15 @@ func defClipboard(ver string, cb HostCallbacks, desiredFn func(string, bool) boo
 
 			sc.Registry().RegisterVMCard(sc, plugin.VMCardContribution{
 				ID:    "clipboard-sync",
-				Title: plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync"},
-				Value: plugin.LocalizedText{ZhCN: "已启用", EnUS: "Active"},
+				Title: plugin.LocalizedText{ZhCN: "剪贴板互通", EnUS: "Clipboard Sync", Extra: map[string]string{"es-ES": "Sincronización del portapapeles"}},
+				Value: plugin.LocalizedText{ZhCN: "已启用", EnUS: "Active", Extra: map[string]string{"es-ES": "Activo"}},
 				Badge: "ok",
 				When:  "capability:guest_tools",
 			})
 
 			sc.Registry().RegisterDiagnostics(sc, plugin.DiagnosticsContribution{
 				ID:    "clipboard-stats",
-				Title: plugin.LocalizedText{ZhCN: "剪贴板同步统计", EnUS: "Clipboard Sync Counters"},
+				Title: plugin.LocalizedText{ZhCN: "剪贴板同步统计", EnUS: "Clipboard Sync Counters", Extra: map[string]string{"es-ES": "Contadores de sincronización del portapapeles"}},
 			}, func(_ context.Context, _ string) (plugin.DiagnosticsEntry, error) {
 				stats := srv.ClipboardDiagnostics()
 				// Privacy rule (§5.4): record counters and errors only, NEVER clipboard content.
@@ -314,10 +314,10 @@ func defInput(ver string, cb HostCallbacks, desiredFn func(string, bool) bool) p
 			Schema:  1,
 			ID:      IDInput,
 			Version: ver,
-			Name:    plugin.LocalizedText{ZhCN: "宿主输入服务与 IME 桥接", EnUS: "Host Input Service & IME Bridge"},
+			Name:    plugin.LocalizedText{ZhCN: "宿主输入服务与 IME 桥接", EnUS: "Host Input Service & IME Bridge", Extra: map[string]string{"es-ES": "Servicio de entrada del anfitrión y puente IME"}},
 			Description: plugin.LocalizedText{
 				ZhCN: "用 Windows 输入法直接向虚拟机输入文字",
-				EnUS: "Type into the VM directly with the Windows IME",
+				EnUS: "Type into the VM directly with the Windows IME", Extra: map[string]string{"es-ES": "Escribe directamente en la máquina virtual con el método de entrada de Windows"},
 			},
 			Publisher:      "Reims-Go",
 			License:        "Apache-2.0",

@@ -13,6 +13,7 @@ const (
 	Auto Locale = "auto"
 	ZhCN Locale = "zh-CN"
 	EnUS Locale = "en-US"
+	EsES Locale = "es-ES"
 	EnXA Locale = "en-XA" // Developer/QA pseudo-locale (accented + expanded + ⟦...⟧)
 )
 
@@ -166,6 +167,8 @@ func ParseLocale(raw string) (Locale, bool) {
 		return ZhCN, true
 	case "en", "en-us":
 		return EnUS, true
+	case "es", "es-es":
+		return EsES, true
 	case "en-xa", "qps-ploc":
 		return EnXA, true
 	}
@@ -224,8 +227,11 @@ func ResolveLocale(raw string) Locale {
 
 // DefaultFallback returns the built-in fallback locale for any locale tag.
 func DefaultFallback(loc Locale) Locale {
-	if primarySubtag(string(loc)) == "zh" {
+	switch primarySubtag(string(loc)) {
+	case "zh":
 		return ZhCN
+	case "es":
+		return EsES
 	}
 	return EnUS
 }
@@ -238,7 +244,7 @@ func DirOf(loc Locale) string {
 	return "ltr"
 }
 
-// Normalize maps user or OS locale strings directly onto the two built-in locales.
+// Normalize maps user or OS locale strings directly onto the built-in locales.
 func Normalize(raw string) Locale {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -248,6 +254,8 @@ func Normalize(raw string) Locale {
 		return EnXA
 	case strings.HasPrefix(s, "en"):
 		return EnUS
+	case strings.HasPrefix(s, "es"):
+		return EsES
 	default:
 		return ZhCN
 	}
@@ -307,13 +315,13 @@ func EffectiveLocale(pref Locale) Locale {
 		target = DetectOSLocaleTag()
 	}
 
-	if target == ZhCN || target == EnUS || target == EnXA {
+	if target == ZhCN || target == EnUS || target == EsES || target == EnXA {
 		return target
 	}
 	chain := FallbackChain(target)
 	pluginCatalogMu.RLock()
 	for _, cand := range chain {
-		if cand == ZhCN || cand == EnUS || cand == EnXA {
+		if cand == ZhCN || cand == EnUS || cand == EsES || cand == EnXA {
 			pluginCatalogMu.RUnlock()
 			return cand
 		}
@@ -323,8 +331,11 @@ func EffectiveLocale(pref Locale) Locale {
 		}
 	}
 	pluginCatalogMu.RUnlock()
-	if primarySubtag(string(target)) == "zh" {
+	switch primarySubtag(string(target)) {
+	case "zh":
 		return ZhCN
+	case "es":
+		return EsES
 	}
 	return EnUS
 }
@@ -353,8 +364,11 @@ func FallbackChain(loc Locale) []Locale {
 	out := make([]Locale, 0, maxHops)
 	seen := make(map[Locale]struct{}, maxHops)
 	anchors := [2]Locale{EnUS, ZhCN}
-	if primarySubtag(string(start)) == "zh" {
+	switch primarySubtag(string(start)) {
+	case "zh":
 		anchors = [2]Locale{ZhCN, EnUS}
+	case "es":
+		anchors = [2]Locale{EsES, EnUS}
 	}
 	addWithLimit := func(cand Locale, limit int) {
 		if cand == "" || cand == Auto || len(out) >= limit {

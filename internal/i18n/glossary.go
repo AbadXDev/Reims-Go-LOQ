@@ -86,6 +86,8 @@ func GuestLocaleFromPrevLang(prevLang string) Locale {
 		return Locale("ko-KR")
 	case strings.HasPrefix(low, "en"):
 		return EnUS
+	case strings.HasPrefix(low, "es"):
+		return EsES
 	default:
 		if parsed, ok := ParseLocale(raw); ok {
 			return parsed

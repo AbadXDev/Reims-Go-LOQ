@@ -1,0 +1,50 @@
+{
+  "macos.recovery": {
+    "message": "Recuperación",
+    "$comment": "Apple official term: macOS Recovery"
+  },
+  "macos.utilitiesTerminal": {
+    "message": "Utilidades › Terminal",
+    "$comment": "Apple Recovery menu bar path"
+  },
+  "macos.appsUtilitiesTerminal": {
+    "message": "Aplicaciones › Utilidades › Terminal",
+    "$comment": "macOS desktop Terminal path"
+  },
+  "macos.reinstallMacOS": {
+    "message": "Reinstalar macOS",
+    "$comment": "Apple Recovery utility item"
+  },
+  "macos.diskUtility": {
+    "message": "Utilidad de Discos",
+    "$comment": "Apple official app name"
+  },
+  "macos.showAllDevices": {
+    "message": "Visualización › Mostrar todos los dispositivos",
+    "$comment": "Disk Utility View menu action"
+  },
+  "macos.erase": {
+    "message": "Borrar",
+    "$comment": "Disk Utility toolbar button"
+  },
+  "macos.volume": {
+    "message": "Volumen",
+    "$comment": "Apple APFS Volume term"
+  },
+  "macos.guidPartitionMap": {
+    "message": "Mapa de particiones GUID",
+    "$comment": "Disk Utility partition scheme"
+  },
+  "macos.setupAssistant": {
+    "message": "Asistente de configuración",
+    "$comment": "macOS first-boot assistant"
+  },
+  "macos.otherSignInSetUpLater": {
+    "message": "Otras opciones de inicio de sesión › Configurar más tarde",
+    "$comment": "Apple Account skip path"
+  },
+  "macos.finder": {
+    "message": "Finder",
+    "$comment": "Apple Finder"
+  }
+}
