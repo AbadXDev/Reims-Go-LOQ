@@ -1,38 +1,38 @@
-# 系统架构（Architecture）
+# Arquitectura del sistema (Architecture)
 
-> 技术栈：**Go + Wails（React / TypeScript）**，面向 Windows x86-64，桌面界面与命令行共用同一份 Go 核心。
-
----
-
-## 1. 设计原则
-
-1. **免编译开箱**：用户仅需单个 `reims-go.exe`，由应用内完成宿主机体检、便携运行时下载、离线安装包获取与虚拟机管理。
-2. **包装而非重写引擎**：通过受控子进程调用上游 `reims-ctl`、`reims-util` 与 `qemu-img`，不手写易随上游演进失效的 QEMU 启动参数拼接逻辑。
-3. **GUI 与 CLI 单文件同源**：所有业务逻辑下沉在 `internal/`。无参数启动 Wails 桌面窗口，带子命令（`reims-go <subcommand>`）进入命令行模式，供终端、脚本与自动化工具调用。
-4. **数据目录隔离**：运行时、下载缓存、虚拟机磁盘、快照与临时文件全部落在用户选定的 `<DataRoot>` 下，不污染系统盘。
-5. **同构多语言与语言包扩展**：单一事实源分域 JSON 词表（`locales/`）在编译期同时生成 Go 与 TypeScript 类型安全字典，前后端共用轻量 ICU 消息语法与多跳区域回退链；主程序内置 `zh-CN` 与 `en-US`（默认 `auto` 跟随系统并支持热切换），其他语种通过 L1 声明式语言包插件按需扩展并覆盖桌面界面、Win32 原生浮层、系统托盘与命令行。
-6. **跨平台开发友好**：所有 Windows 原生 API（WHPX、注册表、处理器拓扑、进程亲和性、系统代理、托盘）严格隔离在 `*_windows.go`，提供 `*_other.go` 桩实现，确保非 Windows 环境也能执行 `go build` 与 `go test ./...`。
+> Pila tecnológica: **Go + Wails (React / TypeScript)**, para Windows x86-64; la interfaz de escritorio y la línea de comandos comparten el mismo núcleo Go.
 
 ---
 
-## 2. 总体分层
+## 1. Principios de diseño
+
+1. **Listo para usar sin compilar**: el usuario solo necesita un único `reims-go.exe`; la propia aplicación se encarga de la comprobación del anfitrión, la descarga del runtime portable, la obtención del paquete de instalación sin conexión y la gestión de máquinas virtuales.
+2. **Envolver, no reescribir el motor**: se invoca mediante subprocesos controlados el `reims-ctl`, `reims-util` y `qemu-img` upstream, sin escribir a mano una lógica de montaje de parámetros de arranque de QEMU propensa a quedar obsoleta con la evolución upstream.
+3. **GUI y CLI en un mismo archivo y con la misma fuente**: toda la lógica de negocio reside en `internal/`. Sin argumentos se inicia la ventana de escritorio de Wails; con subcomando (`reims-go <subcommand>`) se entra en modo de línea de comandos, para terminales, scripts y herramientas de automatización.
+4. **Aislamiento del directorio de datos**: el runtime, la caché de descargas, los discos de las máquinas virtuales, las instantáneas y los archivos temporales residen todos bajo el `<DataRoot>` elegido por el usuario, sin contaminar la unidad del sistema.
+5. **Multilingüismo isomorfo y ampliación con paquetes de idioma**: la única fuente de verdad, las tablas JSON por dominios (`locales/`), genera en tiempo de compilación diccionarios con seguridad de tipos para Go y TypeScript a la vez; el frontend y el backend comparten una sintaxis ligera de mensajes ICU y una cadena de respaldo regional de varios saltos; el programa principal integra `zh-CN`, `en-US` y `es-ES` (por defecto `auto` sigue al sistema y admite cambio en caliente), y los demás idiomas se amplían bajo demanda mediante plugins declarativos de paquetes de idioma L1 que cubren la interfaz de escritorio, la superposición nativa Win32, la bandeja del sistema y la línea de comandos.
+6. **Amigable con el desarrollo multiplataforma**: todas las API nativas de Windows (WHPX, registro, topología del procesador, afinidad de procesos, proxy del sistema, bandeja) están estrictamente aisladas en `*_windows.go`, con implementaciones ficticias en `*_other.go`, para garantizar que también en entornos que no son Windows se pueda ejecutar `go build` y `go test ./...`.
+
+---
+
+## 2. Capas generales
 
 ```mermaid
 flowchart TB
-    subgraph UI["交互层"]
-        GUI["Wails 桌面界面\n(frontend/src, React + Vite)"]
-        CLI["命令行模式\n(internal/cli, 与 GUI 同 exe)"]
+    subgraph UI["Capa de interacción"]
+        GUI["Interfaz de escritorio Wails\n(frontend/src, React + Vite)"]
+        CLI["Modo de línea de comandos\n(internal/cli, mismo exe que la GUI)"]
     end
 
-    subgraph Core["Go 核心服务层 (internal/)"]
-        Orchestration["app/ & vmstart/\n编排、任务、监控、启动准备"]
-        Host["host/ & netproxy/\nWHPX/内存/GPU/大小核体检、代理"]
-        Assets["runtime/ & installer/\n便携运行时与离线安装包管理"]
-        Engine["driver/reims/ & opencore/\nreims-ctl/qemu-img 包装与引导预设"]
-        Bridge["qmp/ guesttools/ thumb/ tray/\n键入/截屏/冷重启、剪贴板/WebDAV、托盘"]
+    subgraph Core["Capa de servicios centrales en Go (internal/)"]
+        Orchestration["app/ & vmstart/\nOrquestación, tareas, supervisión, preparación de arranque"]
+        Host["host/ & netproxy/\nWHPX/memoria/GPU/revisión de núcleos híbridos, proxy"]
+        Assets["runtime/ & installer/\nGestión del runtime portable y de instaladores sin conexión"]
+        Engine["driver/reims/ & opencore/\nEnvoltura de reims-ctl/qemu-img y preajustes de arranque"]
+        Bridge["qmp/ guesttools/ thumb/ tray/\nEntrada/captura/reinicio en frío, portapapeles/WebDAV, bandeja"]
     end
 
-    subgraph External["独立子进程运行时 (<DataRoot>/runtimes/)"]
+    subgraph External["Runtime en subproceso independiente (<DataRoot>/runtimes/)"]
         ReimsCtl["reims-ctl.exe + reims-util.exe"]
         QEMU["qemu-system-x86_64.exe + qemu-img.exe"]
     end
@@ -48,79 +48,79 @@ flowchart TB
 
 ---
 
-## 3. 模块与目录职责
+## 3. Responsabilidades de módulos y directorios
 
-| 路径 | 职责 |
+| Ruta | Responsabilidad |
 | :--- | :--- |
-| `main.go`、`console_*.go` | 统一入口：无参数启动 Wails GUI，带子命令进入 `internal/cli`；处理 GUI 子系统下的父控制台句柄接管 |
-| `internal/app` | Wails 绑定与桌面编排（启停、安装、快照、CoW 派生、磁盘扩容/回收、SSH、脱敏排障包、任务状态、运行监视） |
-| `internal/vmstart` | GUI 与 CLI 共用的启动前准备：提交内存预检、离线辅助盘、恢复模式引导、客体语言重放、WHPX 兼容处理、启动后 CPU 绑核 |
-| `internal/cli` | 命令行子命令实现、单实例参数解析与向界面进程交接 `vm start` |
-| `internal/host` | 宿主机体检与硬件调优：WHPX 检测与 UAC 启用、提交内存预检、Vulkan ICD 扫描、三层大小核拓扑与实时绑核、显示器 HiDPI 推荐、音频与磁盘总线探测、窗口置前、IME 文本钩子 |
-| `internal/runtime` | 便携运行时拉取（GitHub Releases）、原子解压、多版本切换与子进程环境变量构造 |
-| `internal/fetch` | 发布附件下载：HTTP `Range` 续传与按发布页 `SHA256SUMS.txt` 强制校验，运行时安装与应用内更新共用 |
-| `internal/selfupdate` | 应用内更新：把已校验的新版 `reims-go.exe` 换入运行中程序的位置、重新拉起与残留清理 |
-| `internal/installer` | 包装 `reims-util --json` 实现 macOS 离线安装包查询、宿主机直连下载、断点续传、互斥锁保护与缓存清理 |
-| `internal/driver/reims` | `reims-ctl` 与 `qemu-img` 受控子进程包装、输出解析、快照/派生/导入操作、日志与配置脱敏 |
-| `internal/qmp` | QMP 客户端：键盘键入、截屏与 Win10 冷重启监视 |
-| `internal/guesttools` | 本地回环鉴权 HTTP/WebDAV 服务：图文双向剪贴板、共享目录、Windows 盘符只读共享、防休眠开关与 `REIMSTOOLS` 辅助盘生成 |
-| `internal/opencore` | 改写 OpenCore 镜像中的 `prev-lang:kbd`，实现系统外预设 macOS 语言 |
-| `internal/netproxy` | 统一 HTTP Transport：优先环境变量代理，回退读取 Windows 系统代理配置 |
-| `locales/`、`cmd/i18ngen` | 单一事实源分域 JSON 词表（含译者上下文 `$comment` 与 Apple macOS 官方多语种词汇表）及编译期前后端字典代码生成器 |
-| `internal/config`、`internal/i18n` | 应用配置持久化（`reims-go.json`）、轻量 ICU 格式化引擎、多跳语言回退链与带稳定排障码的结构化错误（`CodedError`） |
-| `internal/thumb`、`internal/tray`、`internal/version` | 4K 截屏行级缩放预览、Windows 系统托盘常驻、版本信息与新版本检查 |
-| `frontend/src` | 桌面界面：`components/`（页面与对话框）、`ui/`（Radix 基件封装）、`lib/`（格式化、日志与任务）、`styles/`（设计令牌） |
-| `scripts/` | 便携运行时打包、二进制裁剪与符号分离、MSYS2 源码归档、`alpha` 准入与冒烟脚本，以及 `scripts/debug/` 本地调试目录管理与卫生校验脚本 |
+| `main.go`, `console_*.go` | Entrada unificada: sin argumentos inicia la GUI de Wails, con subcomando entra en `internal/cli`; gestiona la toma del identificador de la consola padre en el subsistema GUI |
+| `internal/app` | Enlaces de Wails y orquestación de escritorio (arranque y parada, instalación, instantáneas, derivación CoW, ampliación/recuperación de disco, SSH, paquete de diagnóstico anonimizado, estado de tareas, supervisión en ejecución) |
+| `internal/vmstart` | Preparación previa al arranque compartida por GUI y CLI: comprobación previa de memoria confirmada, disco auxiliar sin conexión, arranque en modo de recuperación, repetición del idioma de la máquina virtual, tratamiento de compatibilidad WHPX, vinculación de núcleos de CPU tras el arranque |
+| `internal/cli` | Implementación de subcomandos de línea de comandos, análisis de parámetros de instancia única y traspaso de `vm start` al proceso de la interfaz |
+| `internal/host` | Comprobación del anfitrión y ajuste de hardware: detección de WHPX y activación con UAC, comprobación previa de memoria confirmada, escaneo de ICD de Vulkan, topología híbrida de tres niveles y vinculación de núcleos en tiempo real, recomendación HiDPI de pantallas, sondeo de audio y bus de disco, traer la ventana al frente, gancho de texto IME |
+| `internal/runtime` | Obtención del runtime portable (GitHub Releases), descompresión atómica, cambio entre varias versiones y construcción de las variables de entorno de los subprocesos |
+| `internal/fetch` | Descarga de adjuntos de releases: reanudación con HTTP `Range` y verificación obligatoria según el `SHA256SUMS.txt` de la página de la release, compartido por la instalación del runtime y la actualización dentro de la aplicación |
+| `internal/selfupdate` | Actualización dentro de la aplicación: sustituye el programa en ejecución por el nuevo `reims-go.exe` ya verificado, lo vuelve a lanzar y limpia los restos |
+| `internal/installer` | Envuelve `reims-util --json` para implementar la consulta del paquete de instalación sin conexión de macOS, la descarga directa desde el anfitrión, la reanudación tras interrupción, la protección con bloqueo de exclusión mutua y la limpieza de caché |
+| `internal/driver/reims` | Envoltura de subprocesos controlados de `reims-ctl` y `qemu-img`, análisis de salida, operaciones de instantánea/derivación/importación, anonimización de registros y configuración |
+| `internal/qmp` | Cliente QMP: escritura con teclado, captura de pantalla y supervisión del reinicio en frío de Win10 |
+| `internal/guesttools` | Servicio HTTP/WebDAV local con autenticación por loopback: portapapeles bidireccional de texto e imágenes, carpetas compartidas, uso compartido de solo lectura de letras de unidad de Windows, interruptor de mantener despierto y generación del disco auxiliar `REIMSTOOLS` |
+| `internal/opencore` | Reescribe el `prev-lang:kbd` de la imagen de OpenCore para preestablecer el idioma de macOS fuera del sistema |
+| `internal/netproxy` | Transporte HTTP unificado: prioriza el proxy de las variables de entorno y recurre a leer la configuración de proxy del sistema de Windows |
+| `locales/`, `cmd/i18ngen` | Tablas JSON por dominios como única fuente de verdad (con el contexto para traductores `$comment` y el vocabulario oficial multilingüe de macOS de Apple) y generador de código de diccionarios de frontend y backend en tiempo de compilación |
+| `internal/config`, `internal/i18n` | Persistencia de la configuración de la aplicación (`reims-go.json`), motor ligero de formato ICU, cadena de respaldo de idiomas de varios saltos y errores estructurados con códigos de diagnóstico estables (`CodedError`) |
+| `internal/thumb`, `internal/tray`, `internal/version` | Vista previa con escalado por filas de capturas 4K, residencia en la bandeja del sistema de Windows, información de versión y comprobación de versiones nuevas |
+| `frontend/src` | Interfaz de escritorio: `components/` (páginas y diálogos), `ui/` (envolturas de piezas base de Radix), `lib/` (formato, registros y tareas), `styles/` (tokens de diseño) |
+| `scripts/` | Empaquetado del runtime portable, recorte de binarios y separación de símbolos, archivo de fuentes MSYS2, scripts de admisión y prueba de humo de `alpha`, y scripts de gestión y comprobación de higiene del directorio de depuración local `scripts/debug/` |
 
 ---
 
-## 4. 关键机制与安全边界
+## 4. Mecanismos clave y límites de seguridad
 
-### 4.1 启动编排与单实例交接
-- `internal/vmstart` 承载 GUI 与 CLI 共用的启动步骤；只有常驻进程才能维持的能力（Guest Tools 桥接、Win10 冷重启监视）由界面进程托管。
-- CLI 执行 `vm start` 时，默认交由桌面进程启动：界面已在运行时通过 Wails 单实例锁（`WM_COPYDATA`）发消息不弹窗拉起；未运行时以 `--background` 启动隐藏到托盘的后台界面进程，结果经 `<DataRoot>\tmp\cli-start-*.json` 回传并带退出码返回。
-- 仅在 CLI 显式指定 `--data-root` 时由命令进程直接启动，此时不包含 Guest Tools 桥接与 Win10 冷重启监视。
-- `reims-go.exe` 编译为 Windows GUI 子系统程序，命令行模式下保留调用方管道/文件句柄，缺失时通过 `AttachConsole` 挂载父控制台；在交互式 PowerShell/cmd 中加 `| Out-Host` 可等待命令执行完毕。
+### 4.1 Orquestación de arranque y traspaso de instancia única
+- `internal/vmstart` aloja los pasos de arranque compartidos por GUI y CLI; las capacidades que solo un proceso residente puede mantener (puente de Guest Tools, supervisión del reinicio en frío de Win10) las alberga el proceso de la interfaz.
+- Cuando la CLI ejecuta `vm start`, por defecto el arranque lo realiza el proceso de escritorio: si la interfaz ya está en ejecución, se envía un mensaje mediante el bloqueo de instancia única de Wails (`WM_COPYDATA`) para traerla al frente sin cuadros de diálogo; si no está en ejecución, se inicia con `--background` un proceso de interfaz en segundo plano oculto en la bandeja, y el resultado se devuelve mediante `<DataRoot>\tmp\cli-start-*.json` con código de salida.
+- Solo cuando la CLI indica explícitamente `--data-root` arranca directamente el proceso de comandos, y en ese caso no se incluye el puente de Guest Tools ni la supervisión del reinicio en frío de Win10.
+- `reims-go.exe` se compila como programa del subsistema GUI de Windows; en modo de línea de comandos conserva los identificadores de canalización/archivo del invocante y, si faltan, se adjunta a la consola padre mediante `AttachConsole`; en PowerShell/cmd interactivos, añadir `| Out-Host` permite esperar a que el comando termine.
 
-### 4.2 两条隔离的 QMP 通道
-- **短连接控制通道**：上游 `reims-ctl` 为每台 VM 创建 Winsock `AF_UNIX` 套接字 `qmp.sock`。由于 QEMU 单个 `-qmp` 同一时间只服务一个客户端，键入（`qmp.TypeIntoVM`）与截屏（`qmp.Screendump`）按 VM 串行复用短连接，键入期间暂停截屏。
-- **Win10 冷重启监视通道**：Windows 10 19045 缺少 `WHvResetPartition`，客体热重启会导致 WHPX 退出异常。在 Win10 宿主上，启动时附加 `-no-reboot` 并另开一条独立的 `AF_UNIX` QMP 通道监听重启退出事件，干净退出后自动重新拉起。使用 `AF_UNIX` 而非 TCP，避免客体经 SLIRP 的 `10.0.2.2` 访问宿主机监控接口。
+### 4.2 Dos canales QMP aislados
+- **Canal de control de conexión corta**: el `reims-ctl` upstream crea para cada VM un socket Winsock `AF_UNIX` `qmp.sock`. Como un único `-qmp` de QEMU solo atiende a un cliente a la vez, la escritura (`qmp.TypeIntoVM`) y la captura de pantalla (`qmp.Screendump`) reutilizan en serie la conexión corta por VM, y durante la escritura se pausa la captura.
+- **Canal de supervisión del reinicio en frío de Win10**: Windows 10 19045 carece de `WHvResetPartition`, y un reinicio en caliente de la máquina virtual provoca una salida anómala de WHPX. En anfitriones Win10, al arrancar se añade `-no-reboot` y se abre otro canal QMP `AF_UNIX` independiente que escucha el evento de salida por reinicio y, tras una salida limpia, vuelve a lanzar la máquina automáticamente. Se usa `AF_UNIX` en lugar de TCP para evitar que la máquina virtual acceda a la interfaz de supervisión del anfitrión a través de `10.0.2.2` de SLIRP.
 
-### 4.3 Guest Tools 与宿客安全边界
-- Guest Tools 服务仅监听 `127.0.0.1`，每台虚拟机分配独立的 256-bit 随机 Token（Bearer / Basic 鉴权）。
-- WebDAV 共享目录（`/dav/<vm>/`）严格校验路径防目录穿越；Windows 盘符只读共享（`/dav/<vm>/drives/<盘符>/`）默认全部关闭，服务端同时限制 HTTP 写方法与只读打开标志、校验持久化 Volume GUID 防盘符漂移、限制 `PROPFIND Depth` 并校验 Junction/符号链接解析目标仍在授权盘符内。
+### 4.3 Guest Tools y límite de seguridad anfitrión–máquina virtual
+- El servicio de Guest Tools solo escucha en `127.0.0.1` y a cada máquina virtual se le asigna un Token aleatorio independiente de 256 bits (autenticación Bearer / Basic).
+- La carpeta compartida WebDAV (`/dav/<vm>/`) valida estrictamente las rutas contra el recorrido de directorios; el uso compartido de solo lectura de letras de unidad de Windows (`/dav/<vm>/drives/<letra>/`) está todo desactivado por defecto, y el servidor limita a la vez los métodos de escritura HTTP y las marcas de apertura de solo lectura, valida el GUID de volumen persistente contra la deriva de letras de unidad, limita `PROPFIND Depth` y comprueba que el destino resuelto de Junction/enlaces simbólicos siga dentro de la letra de unidad autorizada.
 
-### 4.4 宿主机体检与硬件调优
-- **免提权 WHPX 检测**：通过 `WinHvPlatform.dll`（`WHvGetCapability`）与系统功能查询判断状态，仅在缺失且用户确认时通过 `ShellExecuteW(..., "runas", ...)` 触发 UAC 启用。
-- **提交内存预检**：通过 `GlobalMemoryStatusEx` 检查可用提交内存（`AvailPageFile`），因为 QEMU 在 Windows 上会一次性提交整块客体内存；建机时推荐安全档位，启动前余量不足时提前拦截。
-- **GPU 与大小核**：扫描注册表 Vulkan ICD 并过滤虚拟显示适配器；解析 `GetLogicalProcessorInformationEx` 识别 P / E / LP-E 三层混合核心，支持按 VM 实时调整进程亲和性，避免超售卡顿。
+### 4.4 Comprobación del anfitrión y ajuste de hardware
+- **Detección de WHPX sin elevación**: se determina el estado mediante `WinHvPlatform.dll` (`WHvGetCapability`) y la consulta de características del sistema; solo cuando falta y el usuario lo confirma se dispara la activación con UAC mediante `ShellExecuteW(..., "runas", ...)`.
+- **Comprobación previa de memoria confirmada**: se comprueba la memoria confirmada disponible (`AvailPageFile`) mediante `GlobalMemoryStatusEx`, porque QEMU en Windows confirma de una vez todo el bloque de memoria de la máquina virtual; al crear la máquina se recomienda un nivel seguro y antes de arrancar se intercepta por adelantado si el margen es insuficiente.
+- **GPU y núcleos híbridos**: se escanean los ICD de Vulkan del registro y se filtran los adaptadores de pantalla virtuales; se analiza `GetLogicalProcessorInformationEx` para identificar los tres niveles de núcleos híbridos P / E / LP-E, con compatibilidad para ajustar la afinidad de procesos por VM en tiempo real y evitar tirones por sobreventa.
 
-### 4.5 应用内更新
-- 界面启动后检查一次新版本，之后每 6 小时检查一次（后端缓存 10 分钟），只看 `vX.Y.Z` 正式版，忽略草稿与预发布。有新版本时侧栏顶部显示更新胶囊卡片，关于页提供同样的操作。
-- 下载作为 `app-update` 任务进行，落在 `<DataRoot>\downloads\app\`，支持取消后续传。发布页没有 `SHA256SUMS.txt`、或文件与其中记录不符时拒绝安装；安装前再次校验，防止下载后被改动。
-- 安装不依赖独立的更新程序：Windows 不允许覆盖运行中的 exe，但允许重命名，因此把运行中的程序改名为 `<exe>.old`，把新文件放到原路径（失败即回滚），再以 `--wait-pid=<旧进程 PID>` 拉起新程序后退出。新进程先等旧进程退出再占用单实例锁，启动后清理 `.old` 与下载文件。程序文件名若仍是发布时的带版本号名称（`reims-go-vX.Y.Z-windows-amd64.exe`），更新后改为新版本的名称；其他名称（如 `reims-go.exe`）保持不变，指向它的快捷方式继续有效。
-- 虚拟机是独立进程，更新期间继续运行；Guest Tools 桥接与输入法桥接在新界面启动后自动恢复。Win10 冷重启监视不会接回已在运行的虚拟机，这些虚拟机下次客体重启后需要手动启动，确认对话框会提示。
-- 开发构建（`wails dev`，`dev` 标签）与非 Windows 平台不支持应用内更新；程序所在目录不可写（如未提权的 `Program Files`）时提示改为手动更新。
+### 4.5 Actualización dentro de la aplicación
+- La interfaz comprueba una vez si hay versión nueva al arrancar y después cada 6 horas (caché del backend de 10 minutos); solo mira las versiones formales `vX.Y.Z` e ignora borradores y versiones preliminares. Cuando hay una versión nueva, en la parte superior de la barra lateral se muestra una tarjeta cápsula de actualización, y la página «Acerca de» ofrece la misma operación.
+- La descarga se realiza como tarea `app-update`, queda en `<DataRoot>\downloads\app\` y admite reanudación tras cancelarla. Si la página de la release no tiene `SHA256SUMS.txt`, o el archivo no coincide con lo registrado en él, se rechaza la instalación; antes de instalar se verifica de nuevo para evitar alteraciones posteriores a la descarga.
+- La instalación no depende de un programa de actualización independiente: Windows no permite sobrescribir un exe en ejecución, pero sí permite renombrarlo, así que el programa en ejecución se renombra a `<exe>.old`, el archivo nuevo se coloca en la ruta original (si falla, se revierte) y se lanza el programa nuevo con `--wait-pid=<PID del proceso anterior>` antes de salir. El proceso nuevo espera primero a que el antiguo salga para ocupar el bloqueo de instancia única y, al arrancar, limpia `.old` y los archivos descargados. Si el nombre del archivo del programa sigue siendo el nombre con versión de la release (`reims-go-vX.Y.Z-windows-amd64.exe`), tras la actualización pasa a ser el nombre de la versión nueva; otros nombres (como `reims-go.exe`) se mantienen sin cambios y los accesos directos que apuntan a él siguen siendo válidos.
+- Las máquinas virtuales son procesos independientes y siguen en ejecución durante la actualización; el puente de Guest Tools y el puente de método de entrada se recuperan automáticamente al arrancar la interfaz nueva. La supervisión del reinicio en frío de Win10 no se reconecta a las máquinas virtuales ya en ejecución; esas máquinas virtuales deberán iniciarse manualmente tras el próximo reinicio de la máquina virtual, y el cuadro de confirmación lo advertirá.
+- Las compilaciones de desarrollo (`wails dev`, etiqueta `dev`) y las plataformas que no son Windows no admiten la actualización dentro de la aplicación; cuando el directorio del programa no es escribible (p. ej., `Program Files` sin elevación) se indica pasar a la actualización manual.
 
-### 4.6 资源回收与内存约束
-- 按 VM 生命周期分配的状态（缩略图锁、Guest Tools 注册与 WebDAV handler、进程采样、绑核记录、文本队列与 worker）在删除 VM 或轮询发现外部删除时立即回收。
-- 日志监视器对单行无换行输出设 **64 KiB** 内存上限（原始日志文件完整保留）；已结束任务在 10 分钟后从前后端状态中清理。
-- 4K 屏幕预览采用按行流式缩放降低单帧分配；手动复制截图仍保留全分辨率。不在热路径中人为调用 `debug.FreeOSMemory`。
+### 4.6 Recuperación de recursos y límites de memoria
+- El estado asignado por ciclo de vida de VM (bloqueo de miniaturas, registro de Guest Tools y handler WebDAV, muestreo de procesos, registro de vinculación de núcleos, cola de texto y workers) se recupera de inmediato al eliminar la VM o cuando el sondeo detecta una eliminación externa.
+- El supervisor de registros fija un límite de memoria de **64 KiB** para la salida de una sola línea sin salto de línea (el archivo de registro original se conserva completo); las tareas terminadas se limpian del estado del frontend y del backend a los 10 minutos.
+- La vista previa de pantalla 4K usa escalado en flujo por filas para reducir la asignación por fotograma; las capturas copiadas manualmente conservan la resolución completa. No se llama artificialmente a `debug.FreeOSMemory` en la ruta caliente.
 
-### 4.7 数据目录版本与迁移
-- `<DataRoot>\.reims-go-data.json` 记录数据布局版本 `data_version`，以及最后一次提升它的应用版本 `written_by`。它不放进 `reims-go.json`，因为配置每次保存都会按结构体整体重写，旧版本会丢掉不认识的字段。
-- 每个版本都带着从旧布局升到自身布局的全部迁移步骤（`internal/datamigrate`），GUI 与 CLI 启动时、读取数据之前按版本号依次执行。步骤必须可重复执行；某步失败时，版本号停在最后一个成功的步骤，下次启动从那里继续。用户可以从任意旧版本直接升到新版本。
-- 数据目录的版本高于本程序所知时（降级运行），不做任何改动，只记一条日志。
-- 只有删除很老的迁移步骤之后，才需要「最低迁移版本」：新版本根据 `data_version` 判断，并提示先安装某个中间版本。这个判断看的是数据本身，所以直接下载新版本运行也会生效。
-- 现有步骤：v1 为 reims-ctl 管理的每台 VM（目录含 `vm.toml`）补写驱动归属标记，见 [plugin-architecture.md](plugin-architecture.md) 的「VM 归属」。
+### 4.7 Versión y migración del directorio de datos
+- `<DataRoot>\.reims-go-data.json` registra la versión de diseño de datos `data_version` y la última versión de la aplicación que la elevó, `written_by`. No se guarda en `reims-go.json` porque la configuración se reescribe por completo según la estructura en cada guardado y las versiones antiguas perderían los campos que no conocen.
+- Cada versión lleva consigo todos los pasos de migración desde el diseño antiguo hasta el suyo (`internal/datamigrate`); al arrancar la GUI y la CLI, antes de leer los datos, se ejecutan en orden por número de versión. Los pasos deben poder ejecutarse repetidamente; si un paso falla, el número de versión se detiene en el último paso correcto y en el próximo arranque se continúa desde ahí. El usuario puede actualizar directamente desde cualquier versión antigua a la nueva.
+- Cuando la versión del directorio de datos es superior a la que conoce este programa (ejecución con degradación), no se hace ningún cambio y solo se registra una línea de registro.
+- Solo tras eliminar pasos de migración muy antiguos hace falta la «versión mínima de migración»: la versión nueva juzga según `data_version` e indica instalar primero alguna versión intermedia. Este juicio mira los datos en sí, así que también surte efecto al descargar directamente la versión nueva y ejecutarla.
+- Paso actual: v1 añade la marca de pertenencia de controlador a cada VM gestionada por reims-ctl (directorio con `vm.toml`), véase «Propiedad de la máquina virtual» en [plugin-architecture.md](plugin-architecture.md).
 
 ---
 
-## 5. 与上游 `reims-vgpu` 的边界
+## 5. Límite con el upstream `reims-vgpu`
 
-| 层次 | 归属 | 职责 |
+| Nivel | Pertenencia | Responsabilidad |
 | :--- | :--- | :--- |
-| **虚拟化引擎与内核** | 上游 [`steelbrain/reims-vgpu`](https://github.com/steelbrain/reims-vgpu) | vGPU 设备、`metal2vulkan`、Guest Kexts、OpenCore 引导、QEMU WHPX 补丁、`reims-ctl` / `reims-util` 核心 CLI。底层缺陷以临时补丁记录并优先向上游提交 PR。 |
-| **桌面产品与便携分发** | 本仓库 `reims-go` | Windows 免编译便携运行时打包与 `alpha`→`stable` 通道筛选、数据目录隔离、硬件体检与自动调优、离线安装包管理器、桌面界面与命令行外壳、Guest Tools、恢复点与 CoW 工程工作流。 |
+| **Motor de virtualización y núcleo** | Upstream [`steelbrain/reims-vgpu`](https://github.com/steelbrain/reims-vgpu) | Dispositivo vGPU, `metal2vulkan`, Guest Kexts, arranque OpenCore, parches WHPX de QEMU, CLI principal `reims-ctl` / `reims-util`. Los defectos de bajo nivel se registran como parches temporales y se prioriza enviar PR upstream. |
+| **Producto de escritorio y distribución portable** | Este repositorio `reims-go` | Empaquetado del runtime portable sin compilación para Windows y filtrado de canales `alpha`→`stable`, aislamiento del directorio de datos, comprobación de hardware y ajuste automático, gestor de paquetes de instalación sin conexión, interfaz de escritorio y envoltura de línea de comandos, Guest Tools, puntos de recuperación y flujo de trabajo de ingeniería CoW. |
 
-> 关于面向第三方扩展的插件系统演进构想，另见草案 [`docs/plugin-architecture.md`](plugin-architecture.md)。
+> Sobre la idea de evolución del sistema de plugins orientada a extensiones de terceros, véase el borrador [`docs/plugin-architecture.md`](plugin-architecture.md).

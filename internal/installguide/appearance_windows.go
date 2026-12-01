@@ -818,7 +818,7 @@ func layoutPanel(hwnd uintptr) {
 	innerW := cardW - padX*2
 	y := dp(dpi, 14)
 
-	// 1. Meta row: 20px .badge pill on left, quiet ghost "收起" optically flush right.
+	// 1. Meta row: 20px .badge pill on left, quiet ghost "Contraer" optically flush right.
 	if stageCtrl != 0 || foldCtrl != 0 {
 		rowH := dp(dpi, 22)
 		maxStageW := innerW

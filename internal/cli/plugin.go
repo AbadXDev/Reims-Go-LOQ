@@ -485,7 +485,7 @@ func cmdPlugin(cfg *config.Config, loc i18n.Locale, args []string) error {
 						Passed:   true,
 						Headline: plugin.LocalizedText{
 							ZhCN: "内置插件状态正常",
-							EnUS: "Built-in plugin is healthy",
+							EnUS: "Built-in plugin is healthy", Extra: map[string]string{"es-ES": "El plugin integrado está en buen estado"},
 						},
 					})
 				}

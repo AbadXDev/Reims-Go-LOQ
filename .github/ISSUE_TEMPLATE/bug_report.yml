@@ -1,5 +1,5 @@
-name: Bug Report / Bug 反馈
-description: Report a crash, startup failure, install error, or UI issue / 报告崩溃、启动失败、装机异常或界面问题
+name: Bug Report / Informe de errores
+description: Report a crash, startup failure, install error, or UI issue / Informa de un cierre inesperado, un fallo de arranque, un error de instalación o un problema de interfaz
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -7,38 +7,38 @@ body:
     attributes:
       value: |
         Thank you for reporting an issue! Both **English** and **Chinese (中文)** are welcome.
-        感谢反馈！支持使用 **中文** 或 **English** 填写，请勿附带真实序列号、MAC 地址、SMC OSK 或任何 Apple 系统镜像。
+        ¡Gracias por tu informe! Puedes escribir en **español** o en **English**; no incluyas números de serie reales, direcciones MAC, SMC OSK ni ninguna imagen de sistema de Apple.
 
   - type: dropdown
     id: area
     attributes:
-      label: Area / 问题所属阶段或模块
-      description: Select the closest area where the issue occurs / 选择最接近的问题模块
+      label: Area / Área o módulo del problema
+      description: Select the closest area where the issue occurs / Selecciona el área más cercana al problema
       options:
-        - Host check & WHPX / 宿主机体检与 WHPX
-        - Portable runtime install & update / 便携运行时安装与更新
-        - macOS installer download & setup / 镜像下载与装机
-        - VM startup, GPU & display / 虚拟机启动、显卡与显示
-        - Performance & disk I/O / 性能与磁盘 I/O
-        - Guest Tools (clipboard, shared folder, sleep) / Guest Tools（剪贴板、共享目录、防休眠）
-        - Plugins, UI & CLI / 插件、界面与命令行
-        - Other / 其他
+        - Host check & WHPX / Revisión del anfitrión y WHPX
+        - Portable runtime install & update / Instalación y actualización del runtime portable
+        - macOS installer download & setup / Descarga del instalador de macOS e instalación
+        - VM startup, GPU & display / Arranque de la máquina virtual, GPU y pantalla
+        - Performance & disk I/O / Rendimiento y E/S de disco
+        - Guest Tools (clipboard, shared folder, sleep) / Guest Tools (portapapeles, carpeta compartida, reposo)
+        - Plugins, UI & CLI / Plugins, interfaz y CLI
+        - Other / Otro
     validations:
       required: true
 
   - type: textarea
     id: description
     attributes:
-      label: What happened? / 问题描述
-      description: Describe the actual behavior and what you expected / 简述实际现象以及你的预期行为
+      label: What happened? / Descripción del problema
+      description: Describe the actual behavior and what you expected / Describe brevemente el comportamiento real y el que esperabas
     validations:
       required: true
 
   - type: textarea
     id: env
     attributes:
-      label: Host & Runtime Environment / 宿主机与运行时环境
-      description: Paste `reims-go doctor` output or fill in the summary below (redact any sensitive info) / 建议粘贴 `reims-go doctor` 输出或填写以下信息
+      label: Host & Runtime Environment / Entorno del anfitrión y del runtime
+      description: Paste `reims-go doctor` output or fill in the summary below (redact any sensitive info) / Se recomienda pegar la salida de `reims-go doctor` o rellenar la información siguiente
       placeholder: |
         - Windows: e.g. Windows 11 24H2 / Windows 10 22H2 (Build 19045)
         - CPU / GPU: e.g. i7-12700K / RTX 4070 Ti (Driver version)
@@ -51,7 +51,7 @@ body:
   - type: textarea
     id: steps
     attributes:
-      label: Steps to Reproduce / 复现步骤
+      label: Steps to Reproduce / Pasos para reproducirlo
       placeholder: |
         1. ...
         2. ...
@@ -59,8 +59,8 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs or Redacted Diagnostics Bundle / 日志或脱敏排障包（可选）
+      label: Logs or Redacted Diagnostics Bundle / Registros o paquete de diagnóstico anonimizado (opcional)
       description: |
         You can attach the redacted diagnostics archive exported from the app, or paste relevant QEMU / console logs here.
-        可直接拖入应用导出的「脱敏排障包」，或粘贴相关 QEMU / 日志片段。
+        Puedes arrastrar directamente el paquete de diagnóstico anonimizado exportado desde la aplicación, o pegar aquí fragmentos relevantes de los registros de QEMU.
       render: text

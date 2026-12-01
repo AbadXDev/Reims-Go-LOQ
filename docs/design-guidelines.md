@@ -1,120 +1,120 @@
-# 产品与界面设计规范（Design Guidelines）
+# Normas de diseño de producto e interfaz (Design Guidelines)
 
-> 本文定义 Reims-Go 桌面外壳的交互原语、配置模型、视觉规则与文案约束。设计令牌的具体数值以 [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css) 为准，本文只记录长期生效的设计原则。
-
----
-
-## 1. 设计定位
-
-Reims-Go 的桌面外壳遵循「**macOS 的结构与词表，Windows 的平台工艺**」：
-
-- **结构与概念对齐 macOS**：配置分类与命名参考 Apple [Virtualization.framework](https://developer.apple.com/documentation/virtualization) 的 `VZVirtualMachineConfiguration`（平台、引导、CPU、内存、存储、网络、图形与显示器、音频、键盘与指针、串口）；交互结构参考 macOS 人机界面规范（侧栏选实例、右侧看详情、分步新建向导、分页式设置面板）。
-- **渲染与系统行为对齐 Windows**：适配 Windows DirectWrite 字体渲染与多档 DPI 缩放（100% / 125% / 150%），窗口控件位于右上角，支持浅色、深色与跟随系统外观。
-- **宿主与客体边界清晰**：Windows 专有能力（WHPX 启用、处理器计划、Vulkan ICD、运行时通道与数据目录）集中在「内核」与「设置」页，不混入单台虚拟机的配置表单。
+> Este documento define las primitivas de interacción, el modelo de configuración, las reglas visuales y las restricciones de texto de la interfaz de escritorio de Reims-Go. Los valores concretos de los tokens de diseño se rigen por [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css); aquí solo se registran los principios de diseño permanentes.
 
 ---
 
-## 2. 配置原语
+## 1. Posicionamiento de diseño
 
-| 原语 | 规范 |
+La interfaz de escritorio de Reims-Go sigue el principio «**la estructura y el vocabulario de macOS, la artesanía de plataforma de Windows**»:
+
+- **Estructura y conceptos alineados con macOS**: la clasificación y los nombres de la configuración toman como referencia `VZVirtualMachineConfiguration` de Apple [Virtualization.framework](https://developer.apple.com/documentation/virtualization) (plataforma, arranque, CPU, memoria, almacenamiento, red, gráficos y pantallas, audio, teclado y puntero, puerto serie); la estructura de interacción toma como referencia las normas de interfaz humana de macOS (barra lateral para elegir la instancia, detalle a la derecha, asistente de creación por pasos, panel de ajustes por páginas).
+- **Renderizado y comportamiento del sistema alineados con Windows**: adaptación al renderizado de fuentes DirectWrite de Windows y a los distintos niveles de escala DPI (100 % / 125 % / 150 %), controles de ventana en la esquina superior derecha, compatibilidad con apariencia clara, oscura y según el sistema.
+- **Frontera clara entre anfitrión y máquina virtual**: las capacidades exclusivas de Windows (activación de WHPX, planificación del procesador, ICD de Vulkan, canal de runtime y directorio de datos) se concentran en las páginas «Motor» y «Ajustes», sin mezclarse en el formulario de configuración de una máquina virtual concreta.
+
+---
+
+## 2. Primitivas de configuración
+
+| Primitiva | Norma |
 | :--- | :--- |
-| **声明式配置** | 一台虚拟机对应一份声明式配置，界面只编辑配置项，不让用户直接拼 QEMU 命令行参数。 |
-| **先校验，后保存** | 保存前在 Go 端完成前置校验（CPU 核数、可用提交内存上限、Vulkan ICD 路径存在性、切换磁盘控制器前是否已弹出安装盘），非法值在提交前拦截。 |
-| **标明设置的生效时机** | 虚拟机运行中或已停止时可编辑设置。每项设置明确标注生效时机。运行中保存「下次启动生效」的修改时，详情页汇总待生效项并提供「重启以应用」。 |
+| **Configuración declarativa** | Cada máquina virtual corresponde a una configuración declarativa; la interfaz solo edita elementos de configuración, sin que el usuario tenga que montar directamente los parámetros de línea de comandos de QEMU. |
+| **Validar primero, guardar después** | Antes de guardar se completa la validación previa en el lado Go (número de núcleos de CPU, límite de memoria confirmada disponible, existencia de la ruta del ICD de Vulkan, si se expulsó el disco de instalación antes de cambiar el controlador de disco); los valores no válidos se interceptan antes de enviarlos. |
+| **Indicar cuándo surte efecto cada ajuste** | Los ajustes se pueden editar con la máquina virtual en ejecución o detenida. Cada ajuste indica claramente cuándo surte efecto. Al guardar en ejecución un cambio de «surte efecto en el próximo arranque», la página de detalle resume los elementos pendientes y ofrece «Reiniciar para aplicar». |
 
-**写入约束**：凡属于上游 `reims-ctl` 管理的配置项，一律通过 `reims-ctl set` 写入，不直接改写 `vm.toml`，确保上游校验与 OpenCore 重建逻辑照常生效。
+**Restricción de escritura**: todo elemento de configuración gestionado por el `reims-ctl` upstream se escribe siempre mediante `reims-ctl set`, sin reescribir directamente `vm.toml`, para garantizar que la validación upstream y la lógica de reconstrucción de OpenCore sigan funcionando con normalidad.
 
 ---
 
-## 3. 配置分类与生效时机
+## 3. Clasificación de la configuración y momento de efecto
 
-| 类别 | 界面配置项 | 生效时机 | 约束与说明 |
+| Categoría | Elementos de configuración en la interfaz | Momento de efecto | Restricciones y notas |
 | :--- | :--- | :--- | :--- |
-| **平台** | Mac 机型、序列号、MLB、UUID、ROM | 只读 | 界面仅展示是否已配置，不展示原始敏感值；日志与排障包一律脱敏 |
-| **引导** | 系统语言（`prev-lang:kbd`）、重建 OpenCore、恢复模式切换 | 停机时 / 下次启动 | 预设语言会在重建 OpenCore 与启动前自动重放 |
-| **系统来源** | Apple 离线安装包、本地安装器、导入 VMDK / RAW | 仅创建时 | 安装完成后引导弹出安装盘（`eject`）并恢复网络 |
-| **CPU** | 核心数、CPU 亲和性策略（自动/全部/性能核/避开低功耗核/自定义） | 核心数下次启动；亲和性立即生效 | 亲和性由 Reims-Go 在宿主机侧实时绑定 |
-| **内存** | 客体内存大小 | 下次启动 | 按宿主机可用提交内存推荐安全档位，启动前拦截超额配置 |
-| **存储** | 磁盘控制器（NVMe / VirtIO / SATA）、停机扩容、空间回收、恢复点 | 停机时 / 下次启动 | 切换控制器前须先弹出安装盘；扩容与空间回收仅在停机状态执行 |
-| **网络** | 网络开关、SSH 端口转发、MAC 地址 | 下次启动 | MAC 属于敏感字段，默认隐藏 |
-| **图形与显示器** | 显卡后端、显示器数量（1–4）、分辨率 / HiDPI / 全屏、宿主 GPU | 下次启动（改后端需停机） | GPU 列表自动过滤虚拟显示适配器；按主屏分辨率与 DPI 推荐清晰 HiDPI 档位 |
-| **音频** | 音频开关、音频后端 | 下次启动 | 展示宿主播放/录音设备可用状态 |
-| **键盘与指针** | 点击窗口捕获键鼠 | 下次启动 | 按实际图形后端展示准确的快捷键提示 |
-| **串口与日志** | 日志开关与级别 | 下次启动 | 原始输出与串口日志统一收在底部日志抽屉 |
-| **高级** | 关机等待时间、额外 QEMU 参数、环境变量 | 下次启动 | Reims-Go 内部注入参数与用户自定义 `--extra-args` 隔离合并，互不覆盖 |
-| **宿客协作** | Guest Tools 剪贴板、共享文件夹、Windows 盘符只读共享、防休眠 | 立即生效 | 仅本机回环鉴权；盘符共享默认全部关闭，系统盘展示隐私提示 |
+| **Plataforma** | Modelo de Mac, número de serie, MLB, UUID, ROM | Solo lectura | La interfaz solo muestra si está configurado, sin mostrar los valores sensibles originales; los registros y paquetes de diagnóstico siempre van anonimizados |
+| **Arranque** | Idioma del sistema (`prev-lang:kbd`), reconstruir OpenCore, cambio a modo de recuperación | Con la máquina detenida / próximo arranque | El idioma preestablecido se repite automáticamente al reconstruir OpenCore y antes de arrancar |
+| **Origen del sistema** | Paquete de instalación sin conexión de Apple, instalador local, importar VMDK / RAW | Solo al crear | Al terminar la instalación se guía para expulsar el disco de instalación (`eject`) y restablecer la red |
+| **CPU** | Número de núcleos, estrategia de afinidad de CPU (automática/todos/núcleos de rendimiento/evitar núcleos de bajo consumo/personalizada) | Número de núcleos en el próximo arranque; afinidad con efecto inmediato | La afinidad la vincula Reims-Go en tiempo real en el lado del anfitrión |
+| **Memoria** | Tamaño de memoria de la máquina virtual | Próximo arranque | Se recomienda un nivel seguro según la memoria confirmada disponible del anfitrión y se intercepta el exceso de configuración antes de arrancar |
+| **Almacenamiento** | Controlador de disco (NVMe / VirtIO / SATA), ampliación con la máquina detenida, recuperación de espacio, puntos de recuperación | Con la máquina detenida / próximo arranque | Antes de cambiar el controlador hay que expulsar el disco de instalación; la ampliación y la recuperación de espacio solo se ejecutan con la máquina detenida |
+| **Red** | Interruptor de red, reenvío de puerto SSH, dirección MAC | Próximo arranque | La MAC es un campo sensible y se oculta por defecto |
+| **Gráficos y pantallas** | Backend de gráficos, número de pantallas (1–4), resolución / HiDPI / pantalla completa, GPU del anfitrión | Próximo arranque (cambiar el backend requiere detener la máquina) | La lista de GPU filtra automáticamente los adaptadores de pantalla virtuales; se recomienda un nivel HiDPI nítido según la resolución y el DPI de la pantalla principal |
+| **Audio** | Interruptor de audio, backend de audio | Próximo arranque | Se muestra el estado de disponibilidad de los dispositivos de reproducción/grabación del anfitrión |
+| **Teclado y puntero** | Capturar teclado y ratón al hacer clic en la ventana | Próximo arranque | Se muestra la indicación de atajos exacta según el backend gráfico real |
+| **Puerto serie y registros** | Interruptor y nivel de registro | Próximo arranque | La salida original y el registro serie se recogen de forma unificada en el cajón de registros inferior |
+| **Avanzado** | Tiempo de espera de apagado, parámetros QEMU adicionales, variables de entorno | Próximo arranque | Los parámetros inyectados internamente por Reims-Go y el `--extra-args` personalizado del usuario se fusionan de forma aislada, sin sobrescribirse |
+| **Colaboración anfitrión–máquina virtual** | Portapapeles de Guest Tools, carpetas compartidas, uso compartido de solo lectura de letras de unidad de Windows, mantener despierto | Efecto inmediato | Autenticación solo por loopback local; el uso compartido de letras de unidad está todo desactivado por defecto y la unidad del sistema muestra un aviso de privacidad |
 
 ---
 
-## 4. 虚拟机状态模型
+## 4. Modelo de estados de la máquina virtual
 
-在上游 `reims-ctl list --json` 的三种基础状态（`stopped`、`running`、`broken`）之上，补充 Reims-Go 发起操作时的过渡态：
+Sobre los tres estados básicos de `reims-ctl list --json` upstream (`stopped`, `running`, `broken`), se añaden los estados de transición de las operaciones iniciadas por Reims-Go:
 
-| 显示状态 | 触发来源 | 页头主操作（每视图至多 1 个） | 允许的次要操作 |
+| Estado mostrado | Origen del disparo | Acción principal del encabezado (máximo 1 por vista) | Acciones secundarias permitidas |
 | :--- | :--- | :--- | :--- |
-| **正在创建** | 创建流程进行中 | 无（展示分步进度） | 取消创建 |
-| **已停止** | 上游 `stopped` | **启动** | 设置、恢复点、更多（派生副本、扩容/回收、打开目录、删除） |
-| **正在启动** | 发起 `start` 至 `running` | 启动中（忙碌态，禁用） | 设置、强制关机 |
-| **运行中** | 上游 `running` | **显示 VM 窗口** | 挂起（需支持此功能的内核）、关机、截屏、设置、更多（重启、强制关机、发送文本、进入/退出恢复模式、导出排障包） |
-| **正在停止** | 发起 `stop` 至 `stopped` | 停止中（忙碌态，禁用） | 强制关机 |
-| **正在挂起** | 正在保存运行状态 | 挂起中（忙碌态，禁用） | 强制关机 |
-| **已挂起** | 运行状态已保存到磁盘 | **恢复**（需支持此功能的内核） | 更多（放弃挂起状态、打开目录） |
-| **正在恢复** | 正在从磁盘恢复运行状态 | 恢复中（忙碌态，禁用） | 强制关机 |
-| **配置损坏** | 上游 `broken` | **查看问题** | 打开目录、删除 |
+| **Creando** | Flujo de creación en curso | Ninguna (se muestra el progreso por pasos) | Cancelar la creación |
+| **Detenida** | `stopped` upstream | **Iniciar** | Ajustes, puntos de recuperación, Más (derivar copia, ampliar/recuperar, abrir carpeta, eliminar) |
+| **Iniciando** | Desde que se inicia `start` hasta `running` | Iniciando (estado ocupado, desactivado) | Ajustes, apagado forzado |
+| **En ejecución** | `running` upstream | **Mostrar ventana de la VM** | Suspender (requiere un motor compatible), apagar, captura de pantalla, ajustes, Más (reiniciar, apagado forzado, enviar texto, entrar/salir del modo de recuperación, exportar paquete de diagnóstico) |
+| **Deteniendo** | Desde que se inicia `stop` hasta `stopped` | Deteniendo (estado ocupado, desactivado) | Apagado forzado |
+| **Suspendiendo** | Guardando el estado de ejecución | Suspendiendo (estado ocupado, desactivado) | Apagado forzado |
+| **Suspendida** | Estado de ejecución guardado en disco | **Reanudar** (requiere un motor compatible) | Más (descartar el estado suspendido, abrir carpeta) |
+| **Reanudando** | Restaurando el estado de ejecución desde disco | Reanudando (estado ocupado, desactivado) | Apagado forzado |
+| **Configuración dañada** | `broken` upstream | **Ver el problema** | Abrir carpeta, eliminar |
 
-- 已挂起时，恢复或放弃挂起状态后才可修改配置、管理磁盘和安装或弹出 Guest Tools。切换到不支持挂起的内核时，禁用恢复并提示用户切换内核。放弃挂起状态须经破坏性操作确认框确认。
-- 禁用按钮不占据主操作位置；状态变化时直接切换为当前最合适的主操作。
-
----
-
-## 5. 布局与信息层级
-
-### 5.1 窗口框架
-- **可折叠侧栏**（`Ctrl+B`）：展示虚拟机列表（按 macOS 大版本显示图标，支持右键菜单与键盘上下选择）、新建入口（`+` / `Ctrl+N`）以及底部的「安装包」「内核」「设置」入口。
-- **主内容区**：虚拟机页的操作区位于详情页头而非全局顶栏，避免切换非 VM 页面时按钮跳动。页面遵循「视觉预览与名称 → 一行核心摘要与主操作 → 上下文提示（待生效修改/装机引导） → 连接与资源分组 → 折叠的技术信息 → 底部快捷键脚注」的自上而下层次。
-- **常驻状态栏 + 底部日志抽屉**：状态栏左侧显示活动任务进度（空载时显示宿主机内存、磁盘与运行中 VM 摘要），右侧显示错误计数徽标与日志抽屉开关（`Ctrl+L`）。
-
-### 5.2 防堆叠约束
-- **每条事实只说一次**：同一项规格或状态不在一页内重复展示。
-- **每个操作只有一个出口**：同屏不重复摆放相同动作按钮；破坏性操作（删除、强制关机）仅出现在菜单与确认弹窗中。
-- **边框最多一层**：用分组容器或留白表达层级，二选一，禁止卡片套卡片。
-- **原生与自绘统一**：表单选择控件统一使用自绘弹出选择器（`PopupSelect`），避免混入风格割裂的系统原生 `<select>`。
+- En estado suspendido, solo después de reanudar o descartar el estado suspendido se puede modificar la configuración, gestionar discos e instalar o expulsar Guest Tools. Al cambiar a un motor que no admite suspensión, se desactiva la reanudación y se indica al usuario que cambie de motor. Descartar el estado suspendido debe confirmarse en el cuadro de confirmación de operaciones destructivas.
+- Los botones desactivados no ocupan la posición de acción principal; al cambiar el estado se pasa directamente a la acción principal más adecuada en ese momento.
 
 ---
 
-## 6. 视觉、图标与无障碍基线
+## 5. Diseño y jerarquía de la información
 
-- **样式令牌化**：所有颜色、字号、间距（4 px 网格）、圆角与阴影统一引用 [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css) 中的 CSS 变量，禁止在组件内联写死颜色或字号。
-- **字体与区域排印**：内嵌开源 Inter Variable 作为拉丁字体，并通过动态 `<html lang dir>` 与 `:lang()` 选择器按区域分离东亚字体栈（简体、繁体、日文、韩文各自优先匹配对应系统 UI 字体，避免 Han Unification 异体字混用）；繁体与日文正文采用 `400` 字重与更舒展的行高防止高笔画糊字，开启中西文自动盘古间距；Win32 原生引导浮层按脚本分级探测 GDI 字体并支持卡片宽度自适应与长按钮纵向堆叠。语言包插件可附带沙箱校验的 `.woff2` 字体补齐缺字宿主。
-- **按钮层级**：每视图至多 1 个实底主按钮；常用操作用次按钮或图标按钮；破坏性操作仅用红字出现在菜单与确认框。
-- **纯图标按钮边界**：仅当图标含义通用（启动、停止、设置、更多、新建、复制、关闭、刷新、日志）且既非主操作也非破坏性操作时才允许纯图标；所有纯图标按钮必须具备悬停 Tooltip（含快捷键）、`aria-label` 与 ≥ 28×28 px 的点击热区。领域专有操作（如「弹出安装盘」「显示 VM 窗口」「重启以应用」）必须保留文字。
-- **键盘与缩放**：所有可交互项必须为原生 `<button>` 或带完整 ARIA 语义的 Radix 基件，提供 `:focus-visible` 焦点环；全局快捷键包括 `Ctrl+N`（新建）、`Ctrl+B`（折叠侧栏）、`Ctrl+,`（设置）、`Ctrl+L`（日志）。最小窗口尺寸 960×640，需在 100% / 125% / 150% DPI 下无文字截断。
+### 5.1 Marco de ventana
+- **Barra lateral plegable** (`Ctrl+B`): muestra la lista de máquinas virtuales (icono según la versión mayor de macOS, con menú contextual y selección con flechas del teclado), la entrada de creación (`+` / `Ctrl+N`) y las entradas inferiores «Instaladores», «Motor» y «Ajustes».
+- **Área de contenido principal**: el área de operaciones de la página de la máquina virtual está en el encabezado de la página de detalle y no en una barra superior global, para evitar que los botones salten al cambiar a páginas que no son de VM. La página sigue la jerarquía de arriba abajo «vista previa visual y nombre → resumen principal en una línea y acción principal → avisos contextuales (cambios pendientes de aplicar/guía de instalación) → grupos de conexión y recursos → información técnica plegada → nota al pie con atajos».
+- **Barra de estado permanente + cajón de registros inferior**: el lado izquierdo de la barra de estado muestra el progreso de las tareas activas (en reposo muestra la memoria y el disco del anfitrión y el resumen de VM en ejecución), y el derecho muestra el distintivo de recuento de errores y el interruptor del cajón de registros (`Ctrl+L`).
+
+### 5.2 Restricciones contra la acumulación
+- **Cada hecho se dice una sola vez**: una misma especificación o estado no se muestra repetido en una página.
+- **Cada operación tiene una sola salida**: no se colocan botones de la misma acción repetidos en la misma pantalla; las operaciones destructivas (eliminar, apagado forzado) solo aparecen en menús y cuadros de confirmación.
+- **Bordes de una sola capa como máximo**: la jerarquía se expresa con contenedores de grupo o con espacio en blanco, una de las dos opciones, sin tarjetas dentro de tarjetas.
+- **Uniformidad entre nativo y dibujado a medida**: los controles de selección de formularios usan de forma unificada el selector emergente dibujado a medida (`PopupSelect`), evitando mezclar el `<select>` nativo del sistema con un estilo disonante.
 
 ---
 
-## 7. 文案、人话化与反馈规则
+## 6. Línea base visual, de iconos y de accesibilidad
 
-### 7.1 内容人话化
-主视图只展示用户能直接理解的信息，上游原始字符串、路径与内部标识统一收进「技术信息」折叠区并提供一键复制：
+- **Estilos con tokens**: todos los colores, tamaños de fuente, espaciados (cuadrícula de 4 px), radios de esquina y sombras hacen referencia de forma unificada a las variables CSS de [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css); está prohibido escribir colores o tamaños de fuente fijos dentro de los componentes.
+- **Fuentes y tipografía por región**: se incrusta la fuente abierta Inter Variable como fuente latina y, mediante `<html lang dir>` dinámico y selectores `:lang()`, se separan por región las pilas de fuentes de Asia oriental (simplificado, tradicional, japonés y coreano priorizan cada uno la fuente de interfaz del sistema correspondiente, evitando la mezcla de variantes de Han Unification); el cuerpo de texto en tradicional y japonés usa peso `400` y un interlineado más holgado para evitar que los trazos densos se emborronen, con espaciado automático entre caracteres chinos y occidentales activado; la superposición nativa Win32 de guía detecta fuentes GDI por niveles según el script y admite ancho de tarjeta adaptativo y botones largos apilados en vertical. Los plugins de paquetes de idioma pueden incluir fuentes `.woff2` validadas en sandbox para completar los anfitriones a los que les faltan glifos.
+- **Jerarquía de botones**: máximo 1 botón principal sólido por vista; las operaciones frecuentes usan botones secundarios o botones de icono; las operaciones destructivas solo aparecen en texto rojo en menús y cuadros de confirmación.
+- **Límites de los botones de solo icono**: solo se permite el icono solo cuando su significado es universal (iniciar, detener, ajustes, más, nuevo, copiar, cerrar, actualizar, registros) y no es ni la acción principal ni una operación destructiva; todos los botones de solo icono deben tener Tooltip al pasar el cursor (con el atajo), `aria-label` y un área de clic de ≥ 28×28 px. Las operaciones específicas del dominio (como «Expulsar disco de instalación», «Mostrar ventana de la VM» o «Reiniciar para aplicar») deben conservar el texto.
+- **Teclado y escala**: todo elemento interactivo debe ser un `<button>` nativo o una pieza base de Radix con semántica ARIA completa, con anillo de foco `:focus-visible`; los atajos globales incluyen `Ctrl+N` (nuevo), `Ctrl+B` (plegar barra lateral), `Ctrl+,` (ajustes) y `Ctrl+L` (registros). El tamaño mínimo de ventana es 960×640 y no debe haber truncamiento de texto al 100 % / 125 % / 150 % de DPI.
 
-| 原始值 | 主视图展示 | 原始值去向 |
+---
+
+## 7. Reglas de texto, lenguaje humano y retroalimentación
+
+### 7.1 Humanización del contenido
+La vista principal solo muestra información que el usuario puede entender directamente; las cadenas originales upstream, las rutas y los identificadores internos se recogen de forma unificada en el área plegada «Información técnica» con copia en un clic:
+
+| Valor original | Se muestra en la vista principal | Destino del valor original |
 | :--- | :--- | :--- |
-| Vulkan ICD 完整路径 | 显卡名称（如「NVIDIA GeForce RTX 4070 Ti」） | 技术信息 |
-| `Skylake-Client-noTSX-IBRS` | 不在主视图展示 | 技术信息 |
-| `x86-64 macOS guest (q35 and OpenCore, WHPX)` | 本地化简述（如「macOS · Intel · WHPX 加速」） | 技术信息 |
-| `user (MAC configured), ssh on 127.0.0.1:2222` | 「NAT · SSH 2222」 | 技术信息 |
-| 环境变量或底层参数名（如 `REIMS_VGPU_LOG`） | 用效果命名标题，不把变量名放进标题 | 描述或技术信息 |
-| 内部错误原始文本 | 本地化的一句话说明 + 稳定错误码徽标（如 `[E_VM_CLONE_RUNNING]`） | 详情折叠区保留原始英文技术输出并支持一键复制完整诊断信息 |
+| Ruta completa del ICD de Vulkan | Nombre de la tarjeta gráfica (p. ej., «NVIDIA GeForce RTX 4070 Ti») | Información técnica |
+| `Skylake-Client-noTSX-IBRS` | No se muestra en la vista principal | Información técnica |
+| `x86-64 macOS guest (q35 and OpenCore, WHPX)` | Descripción breve localizada (p. ej., «macOS · Intel · aceleración WHPX») | Información técnica |
+| `user (MAC configured), ssh on 127.0.0.1:2222` | «NAT · SSH 2222» | Información técnica |
+| Nombre de variable de entorno o de parámetro de bajo nivel (p. ej., `REIMS_VGPU_LOG`) | El título se nombra por su efecto, sin poner el nombre de la variable en el título | Descripción o información técnica |
+| Texto original de un error interno | Explicación localizada en una frase + distintivo de código de error estable (p. ej., `[E_VM_CLONE_RUNNING]`) | El área de detalle plegada conserva la salida técnica original en inglés y permite copiar la información de diagnóstico completa en un clic |
 
-格式化逻辑统一集中在 [`frontend/src/lib/format.ts`](../frontend/src/lib/format.ts)（数字、列表与相对时间统一经原生 `Intl` API 按当前语种格式化），不在组件中零散拼接。跨宿主与客户机语言的安装引导提示（如宿主机中文操作英文 macOS 恢复环境）自动采用「宿主译名 (`Guest Term`)」双标，同语种则单标。开发模式下提供 `en-XA` 伪本地化语种用于排查硬编码与长词截断。
+La lógica de formato se concentra de forma unificada en [`frontend/src/lib/format.ts`](../frontend/src/lib/format.ts) (números, listas y tiempos relativos se formatean de forma unificada con la API nativa `Intl` según el idioma actual), sin concatenaciones dispersas en los componentes. Los avisos de guía de instalación entre el idioma del anfitrión y el de la máquina virtual (p. ej., operar en chino en el anfitrión un entorno de recuperación de macOS en inglés) adoptan automáticamente la doble etiqueta «nombre traducido del anfitrión (`Guest Term`)», y etiqueta simple cuando el idioma coincide. En modo de desarrollo se ofrece el idioma de pseudolocalización `en-XA` para detectar textos fijos y truncamientos de palabras largas.
 
-### 7.2 文案风格
-- **克制直接**：标题用名词；按钮用 2–5 字动词；描述控制在清晰的一句话；不使用「请」「您」「成功」和感叹号；按钮和短提示末尾不加句号。
-- **不写内部引用**：面向用户的文案中严禁出现仓库路径、内部文档名、PR 编号或开发者术语。
-- **英文统一句首大写（Sentence case）**，避免每词首字母大写。
-- **去重复标题**：设置窗口标题只写实例名，分组标题与行标题不同名，不写自明标题（如「配置概览」）。
+### 7.2 Estilo del texto
+- **Sobrio y directo**: los títulos usan sustantivos; los botones usan verbos de 2 a 5 caracteres; las descripciones se limitan a una frase clara; no se usan «por favor», «usted», «con éxito» ni signos de exclamación; los botones y los avisos cortos no llevan punto final.
+- **Sin referencias internas**: en el texto orientado al usuario está prohibido que aparezcan rutas del repositorio, nombres de documentos internos, números de PR o terminología de desarrollo.
+- **El inglés usa siempre mayúscula solo al inicio de la frase (Sentence case)**, evitando la mayúscula en cada palabra.
+- **Sin títulos repetidos**: el título de la ventana de ajustes solo escribe el nombre de la instancia; el título del grupo y el título de la fila no comparten nombre y no se escriben títulos obvios (como «Resumen de configuración»).
 
-### 7.3 进度、日志与操作反馈
-- **进度归进度，日志归日志**：下载、建机、扩容等耗时任务统一通过结构化任务事件推送到状态栏；日志抽屉默认收起，**绝不因新日志到达而自动弹出**，仅在出错时通过 Toast 提醒并附「查看日志」入口。
-- **即时反馈**：每次点击操作立即进入忙碌态防重复触发；成功时给出简洁 Toast（「对象 + 结果」，如「macos-tahoe 已关机」），失败时说明原因与恢复动作。
-- **破坏性确认**：删除虚拟机等不可逆操作一律使用自定义确认对话框（含影响范围与「保留磁盘文件」选项），不使用浏览器原生 `window.confirm`。
+### 7.3 Progreso, registros y retroalimentación de operaciones
+- **El progreso va al progreso y los registros a los registros**: las tareas largas como descargas, creación de máquinas o ampliación se envían de forma unificada a la barra de estado mediante eventos de tarea estructurados; el cajón de registros está plegado por defecto y **nunca se abre automáticamente porque lleguen registros nuevos**, solo se avisa con un Toast cuando hay un error, con la entrada «Ver registros».
+- **Retroalimentación inmediata**: cada clic en una operación entra de inmediato en estado ocupado para evitar activaciones repetidas; al tener éxito se muestra un Toast conciso («objeto + resultado», p. ej., «macos-tahoe se apagó») y al fallar se explica la causa y la acción de recuperación.
+- **Confirmación destructiva**: las operaciones irreversibles como eliminar una máquina virtual usan siempre un cuadro de confirmación personalizado (con el alcance del impacto y la opción «Conservar los archivos de disco»), sin usar el `window.confirm` nativo del navegador.

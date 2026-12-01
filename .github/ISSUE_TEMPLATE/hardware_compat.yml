@@ -1,5 +1,5 @@
-name: Hardware Compatibility Report / 硬件兼容性反馈
-description: Share GPU, CPU, or Windows 10/11 vGPU compatibility test results / 反馈显卡、CPU 或 Windows 10/11 的 vGPU 实测兼容情况
+name: Hardware Compatibility Report / Informe de compatibilidad de hardware
+description: Share GPU, CPU, or Windows 10/11 vGPU compatibility test results / Comparte resultados reales de compatibilidad de GPU, CPU o vGPU en Windows 10/11
 title: "[Compat]: "
 labels: ["compatibility"]
 body:
@@ -7,25 +7,25 @@ body:
     attributes:
       value: |
         Help improve the Windows hardware compatibility matrix (GPU Vulkan drivers, hybrid CPUs, Windows 10/11 WHPX). Both **English** and **Chinese (中文)** are welcome.
-        欢迎提交你的宿主机硬件实测结果（NVIDIA / AMD / Intel Arc 显卡驱动、混合架构 CPU、Win10/Win11 WHPX），帮助完善兼容性分级。
+        Te invitamos a enviar los resultados reales de tu hardware anfitrión (controladores de GPU NVIDIA / AMD / Intel Arc, CPU de arquitectura híbrida, WHPX en Win10/Win11) para ayudar a mejorar la clasificación de compatibilidad.
 
   - type: dropdown
     id: result
     attributes:
-      label: Result / 实测结果
+      label: Result / Resultado de la prueba
       options:
-        - Works cleanly with reims-vgpu / reims-vgpu 硬件加速正常可用
-        - Boots with issues (artifacts, device lost, sleep/reboot issue) / 可启动但存在异常（花屏、设备丢失、休眠或重启异常）
-        - Fails on reims-vgpu, works on VMware SVGA / reims-vgpu 不可用，切换 VMware SVGA 后正常
-        - Fails to boot (WHPX / CPU / kernel-irqchip issue) / 无法启动（WHPX、CPU 或中断控制器问题）
+        - Works cleanly with reims-vgpu / La aceleración por hardware de reims-vgpu funciona con normalidad
+        - Boots with issues (artifacts, device lost, sleep/reboot issue) / Arranca pero con anomalías (artefactos en pantalla, pérdida de dispositivo, problemas de reposo o reinicio)
+        - Fails on reims-vgpu, works on VMware SVGA / reims-vgpu no funciona; al cambiar a VMware SVGA va bien
+        - Fails to boot (WHPX / CPU / kernel-irqchip issue) / No arranca (problema de WHPX, CPU o controlador de interrupciones)
     validations:
       required: true
 
   - type: textarea
     id: hardware
     attributes:
-      label: Hardware & OS Details / 硬件与系统信息
-      description: Paste `reims-go doctor` output (recommended) or fill in the fields below / 建议直接粘贴 `reims-go doctor` 输出，或按模板填写
+      label: Hardware & OS Details / Información de hardware y sistema
+      description: Paste `reims-go doctor` output (recommended) or fill in the fields below / Se recomienda pegar directamente la salida de `reims-go doctor`, o rellenar según la plantilla
       placeholder: |
         - Windows: e.g. Windows 11 24H2 (Build 26100) / Windows 10 22H2 (Build 19045)
         - CPU: e.g. Intel Core Ultra 9 285H / Ryzen 7 7840HS
@@ -38,14 +38,14 @@ body:
   - type: textarea
     id: notes
     attributes:
-      label: Observations & Workarounds / 现象说明与有效绕过方式
-      description: Note whether kernel-irqchip, P-core pinning, or a specific driver version made a difference / 说明是否开启了 kernel-irqchip、P 核绑定，或切换特定显卡驱动后的差异
+      label: Observations & Workarounds / Descripción del comportamiento y soluciones alternativas eficaces
+      description: Note whether kernel-irqchip, P-core pinning, or a specific driver version made a difference / Indica si activaste kernel-irqchip o la fijación a núcleos P, o si hubo diferencias tras cambiar a un controlador de GPU concreto
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: Relevant Logs (Optional) / 相关日志片段（可选）
-      description: Redact serial numbers or MAC addresses before posting / 粘贴前请确保不含序列号或 MAC 地址
+      label: Relevant Logs (Optional) / Fragmentos de registro relevantes (opcional)
+      description: Redact serial numbers or MAC addresses before posting / Antes de pegarlos, asegúrate de que no contengan números de serie ni direcciones MAC
       render: text

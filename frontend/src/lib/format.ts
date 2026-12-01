@@ -389,7 +389,7 @@ export function guestLangLabel(locale: Locale, code: string | undefined): string
 }
 
 /**
- * Split "简体中文（美式键盘，推荐）" / "Simplified Chinese (US Keyboard)" into a
+ * Split "Español (teclado de EE. UU., recomendado)" / "Spanish (US Keyboard)" into a
  * pop-up label and its grey detail, so the menu reads like macOS.
  */
 export function splitLangLabel(value: string, text: string): { value: string; label: string; detail?: string } {
@@ -399,7 +399,7 @@ export function splitLangLabel(value: string, text: string): { value: string; la
 
 /**
  * A change saved while the VM runs, as the user would say it:
- * `memory 8G→16G` becomes "内存 8 GB → 16 GB". Field names come from
+ * `memory 8G→16G` becomes "Memoria 8 GB → 16 GB". Field names come from
  * PendingChange in internal/app/app.go.
  */
 export function pendingChangeText(locale: Locale, p: { field: string; from: string; to: string }, host: HostReport): string {

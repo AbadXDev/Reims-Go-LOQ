@@ -1,53 +1,53 @@
-# PR 变更归属审查
+# Revisión de atribución de cambios en PR
 
-> 以产生行为的实现为准。先定位改动发生在哪个组件，再决定提交仓库和验证范围。桌面或 CLI 是否有入口，只决定客户端是否也需要改动。
+> Manda la implementación que produce el comportamiento. Primero se localiza en qué componente ocurre el cambio y después se decide el repositorio de envío y el alcance de la verificación. Que el escritorio o la CLI tengan un punto de entrada solo decide si el cliente también necesita cambios.
 
-## 1. 确认归属
+## 1. Confirmar la atribución
 
-以 PR 实际目标分支与提交的差异为准。使用 GitHub 的「Files changed」或本地 `git diff <base>...<head>`，同时检查生成文件对应的源文件、补丁目标、依赖锁定和 CI 变更。先从用户入口沿调用链找到行为的实现，再按下表归属。
+Manda la diferencia real entre la rama destino del PR y los commits. Se usa «Files changed» de GitHub o `git diff <base>...<head>` en local, comprobando a la vez los archivos fuente correspondientes a los archivos generados, los destinos de los parches, el bloqueo de dependencias y los cambios de CI. Primero se sigue la cadena de llamadas desde la entrada del usuario hasta la implementación del comportamiento y después se atribuye según la tabla siguiente.
 
-| 类别 | 行为或改动 | 实现归属 |
+| Categoría | Comportamiento o cambio | Atribución de la implementación |
 | :--- | :--- | :--- |
-| 客户端 | GUI、CLI、虚拟机流程编排、宿主机体检及窗口集成、Guest Tools、运行时下载和安装 | `Reims-Go`。主要入口和模块见[系统架构](architecture.md)。 |
-| 客户端运行时适配 | 构造命令和环境、调用已发布的 CLI / QMP 接口、解析结果以及处理版本、能力或错误 | `Reims-Go`。生效行为仍由被调用的组件实现。 |
-| Reims vGPU 内核及控制工具 | `reims-ctl` 的配置、启动与参数语义，`reims-restore` 的恢复流程，Reims 的宿主图形、原生 VM 窗口及输入实现 | [`steelbrain/reims-vgpu`](https://github.com/steelbrain/reims-vgpu)。运行时所用改动以 [Reims vGPU fork](https://github.com/yxc0915/reims-vgpu) 的实际构建提交为准。 |
-| QEMU 虚拟化层 | WHPX / TCG、客体机器与设备模型、`reims-graphics-pci` 的 PCI 设备侧、QMP 命令实现、`qcow2` 格式与迁移机制 | [`steelbrain/qemu-reims-vgpu`](https://github.com/steelbrain/qemu-reims-vgpu)。核对构建提交中的 `vendor/qemu` gitlink 及其来源。 |
-| 独立上游工具 | `reims-util` 内的引导资源生成、安装镜像处理和工具自身的参数语义 | [`steelbrain/reims-util`](https://github.com/steelbrain/reims-util)。按运行时锁定的提交定位。 |
-| 独立图形依赖 | Metal 到 Vulkan 的命令、资源和着色器转换实现 | [`steelbrain/metal2vulkan`](https://github.com/steelbrain/metal2vulkan)。按运行时锁定的提交定位。 |
-| 其他独立引擎 | 引擎自身的执行、翻译和固件实现 | 对应引擎的源代码仓库。客户端的驱动注册、启动参数适配和状态展示仍归 `Reims-Go`。 |
-| 运行时集成与分发 | 上游版本选取、依赖补丁、运行时编译、打包、能力清单及 Preview 发布 | [`yxc0915/reims-vgpu`](https://github.com/yxc0915/reims-vgpu) 的运行时流水线。构建及发布规则见[便携运行时规范](portable-runtime-spec.md)。 |
+| Cliente | GUI, CLI, orquestación del flujo de la máquina virtual, revisión del anfitrión e integración de ventanas, Guest Tools, descarga e instalación del runtime | `Reims-Go`. Las entradas y módulos principales están en [Arquitectura del sistema](architecture.md). |
+| Adaptación del cliente al runtime | Construcción de comandos y entorno, llamada a las interfaces publicadas de CLI / QMP, análisis de resultados y tratamiento de versiones, capacidades o errores | `Reims-Go`. El comportamiento efectivo lo sigue implementando el componente llamado. |
+| Núcleo de Reims vGPU y herramientas de control | Semántica de configuración, arranque y parámetros de `reims-ctl`, flujo de recuperación de `reims-restore`, gráficos del anfitrión de Reims, ventana nativa de la VM e implementación de entrada | [`steelbrain/reims-vgpu`](https://github.com/steelbrain/reims-vgpu). Los cambios usados por el runtime se rigen por el commit de compilación real del [fork de Reims vGPU](https://github.com/yxc0915/reims-vgpu). |
+| Capa de virtualización QEMU | WHPX / TCG, modelo de máquina y dispositivos de la máquina virtual, lado del dispositivo PCI de `reims-graphics-pci`, implementación de comandos QMP, formato `qcow2` y mecanismo de migración | [`steelbrain/qemu-reims-vgpu`](https://github.com/steelbrain/qemu-reims-vgpu). Se comprueba el gitlink `vendor/qemu` del commit de compilación y su origen. |
+| Herramienta independiente del upstream | Generación de recursos de arranque, tratamiento de imágenes de instalación y semántica de parámetros de la propia herramienta en `reims-util` | [`steelbrain/reims-util`](https://github.com/steelbrain/reims-util). Se localiza según el commit fijado por el runtime. |
+| Dependencia gráfica independiente | Implementación de la conversión de comandos, recursos y shaders de Metal a Vulkan | [`steelbrain/metal2vulkan`](https://github.com/steelbrain/metal2vulkan). Se localiza según el commit fijado por el runtime. |
+| Otros motores independientes | Ejecución, traducción e implementación de firmware del propio motor | El repositorio de código fuente del motor correspondiente. El registro de controladores, la adaptación de parámetros de arranque y la presentación de estado en el cliente siguen siendo de `Reims-Go`. |
+| Integración y distribución del runtime | Selección de la versión del upstream, parches de dependencias, compilación del runtime, empaquetado, lista de capacidades y publicación de Preview | La canalización del runtime de [`yxc0915/reims-vgpu`](https://github.com/yxc0915/reims-vgpu). Las reglas de compilación y publicación están en [Especificación del runtime portátil](portable-runtime-spec.md). |
 
-同一项功能可以涉及多个仓库。窗口安装引导调用已有运行时能力时，浮层、进度和流程编排属于客户端。若同时调整 Reims 原生窗口的事件语义，窗口实现属于 `reims-vgpu`，调用和交互留在客户端。挂起功能同理，GUI / CLI 和任务状态属于客户端，QEMU 的迁移或设备状态实现属于 QEMU；运行时再负责选取具备该能力的版本。
+Una misma función puede abarcar varios repositorios. Cuando la guía de instalación en la ventana llama a capacidades ya existentes del runtime, la capa flotante, el progreso y la orquestación del flujo pertenecen al cliente. Si a la vez se ajusta la semántica de eventos de la ventana nativa de Reims, la implementación de la ventana pertenece a `reims-vgpu` y la llamada y la interacción se quedan en el cliente. Con la suspensión ocurre lo mismo: la GUI / CLI y el estado de la tarea pertenecen al cliente, y la migración o el estado de dispositivos de QEMU pertenecen a QEMU; el runtime se encarga después de elegir una versión con esa capacidad.
 
-## 2. 审查客户端独立性
+## 2. Revisar la independencia del cliente
 
-- **构建与发布**：客户端 CI 仅从 `Reims-Go` 源码检出完成前端构建、Go 检查和应用产物构建。运行时源码、编译工具链和运行时发布产物由运行时仓库管理。客户端自行发布应用，并在虚拟机运行前下载、校验或导入兼容的独立运行时。
-- **接口边界**：客户端通过约定的子进程接口和协议调用运行时。配置写入沿用 [`reims-ctl set`](design-guidelines.md#2-配置原语)。需要新增命令、参数、字段或能力时，在负责组件实现，并在客户端附上对应接口证据。
-- **运行时兼容**：客户端 PR 写明验证使用的运行时与最低要求。若依赖新能力，优先使用运行时明确声明的能力或版本，在旧版、缺失运行时和不支持该能力的场景下明确禁用、提示或保留既有流程。客户端合入与运行时发布各自按其流程验收，用户默认仍走受支持的 `stable` 通道。
-- **跨仓交付**：按归属拆分 PR。客户端 PR 链接底层 PR、提交或运行时版本，列出合并顺序和兼容路径。临时依赖补丁由运行时仓库记录，注明目标仓库、适用提交和退役条件。跨仓定位以源码、依赖锁定和产物清单为证据。
+- **Compilación y publicación**: el CI del cliente completa la compilación del frontend, las comprobaciones de Go y la compilación del artefacto de la aplicación solo a partir de la extracción del código fuente de `Reims-Go`. El código fuente del runtime, la cadena de herramientas de compilación y los artefactos de publicación del runtime los gestiona el repositorio del runtime. El cliente publica la aplicación por su cuenta y, antes de ejecutar la máquina virtual, descarga, verifica o importa un runtime independiente compatible.
+- **Límite de interfaz**: el cliente llama al runtime por la interfaz de subproceso y el protocolo acordados. La escritura de configuración sigue usando [`reims-ctl set`](design-guidelines.md#2-primitivas-de-configuración). Cuando hace falta un comando, parámetro, campo o capacidad nuevos, se implementan en el componente responsable y en el cliente se adjunta la evidencia de interfaz correspondiente.
+- **Compatibilidad del runtime**: el PR del cliente indica el runtime usado en la verificación y el requisito mínimo. Si depende de una capacidad nueva, se prefiere usar la capacidad o versión declarada explícitamente por el runtime, y en escenarios con versión antigua, sin runtime o sin esa capacidad se desactiva, se avisa o se conserva el flujo existente de forma explícita. La incorporación del cliente y la publicación del runtime se aceptan cada una por su propio proceso, y el usuario sigue por defecto en el canal `stable` compatible.
+- **Entrega entre repositorios**: los PR se dividen por atribución. El PR del cliente enlaza el PR, el commit o la versión del runtime de la capa inferior, y enumera el orden de fusión y la ruta de compatibilidad. Los parches temporales de dependencias los registra el repositorio del runtime, indicando el repositorio destino, el commit aplicable y la condición de retirada. La localización entre repositorios se apoya en el código fuente, el bloqueo de dependencias y la lista de artefactos como evidencia.
 
-## 3. PR 描述与合并检查
+## 3. Descripción del PR y comprobaciones de fusión
 
-提交者在 PR 描述中附上以下信息。纯文档或纯客户端改动可将无关字段写为「不适用」。
+Quien envía el PR adjunta la siguiente información en la descripción. En cambios solo de documentación o solo del cliente, los campos no relacionados pueden marcarse como «no aplica».
 
 ```markdown
-## 变更归属
+## Atribución del cambio
 
-- 用户可见行为
-- 变更位置与责任仓库
-- 上游证据（仓库、commit、文件及行号）
-- 跨仓依赖（关联 PR、合并顺序、运行时要求）
-- 旧版或缺失运行时的表现
+- Comportamiento visible para el usuario
+- Ubicación del cambio y repositorio responsable
+- Evidencia de origen (repositorio, commit, archivo y línea)
+- Dependencias entre repositorios (PR relacionados, orden de fusión, requisitos de runtime)
+- Comportamiento con un runtime antiguo o ausente
 
-## 验证
+## Verificación
 
-- 已通过的检查及运行时版本
-- 待验证场景及其影响
+- Comprobaciones superadas y versión del runtime
+- Escenarios por verificar y su impacto
 ```
 
-审查者在合并前核对以下各项。
+Antes de fusionar, quien revisa comprueba lo siguiente.
 
-- [ ] 差异中的客户端、内核、独立依赖和分发变更均已注明归属。跨仓实现已拆分并可追溯。
-- [ ] 客户端能独立通过其 CI。行为变更已按影响验证 GUI、CLI 或两者的正常入口。
-- [ ] 底层或打包改动有负责仓库的验证证据。涉及运行时发布时，核对 `manifest.json` 中的来源提交、补丁与能力声明，以及相应的 [`alpha` 准入与 `stable` 冒烟要求](portable-runtime-spec.md#5-发布通道alpha--stable)。
-- [ ] 上游行为已定位到对应提交和源码行号。真机或兼容性覆盖不足的场景标明「待验证」，合并前明确其对客户端发布和能力开放的影响。
+- [ ] Los cambios de cliente, núcleo, dependencias independientes y distribución de la diferencia tienen su atribución indicada. La implementación entre repositorios está dividida y es rastreable.
+- [ ] El cliente supera su CI de forma independiente. Los cambios de comportamiento se han verificado según su impacto en las entradas normales de GUI, CLI o ambas.
+- [ ] Los cambios de la capa inferior o de empaquetado tienen evidencia de verificación del repositorio responsable. Si afectan a la publicación del runtime, se comprueban el commit de origen, los parches y la declaración de capacidades de `manifest.json`, así como los [requisitos de admisión `alpha` y de prueba de humo `stable`](portable-runtime-spec.md#5-canales-de-publicación-alpha--stable) correspondientes.
+- [ ] El comportamiento del upstream está localizado en el commit y las líneas de código fuente correspondientes. Los escenarios con cobertura insuficiente en hardware real o compatibilidad se marcan como «pendiente de verificar», y antes de fusionar se deja claro su impacto en la publicación del cliente y en la apertura de capacidades.

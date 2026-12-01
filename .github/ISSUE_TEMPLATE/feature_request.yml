@@ -1,5 +1,5 @@
-name: Feature Request / 功能建议
-description: Propose a new feature or UX improvement / 提出新功能想法或体验改进建议
+name: Feature Request / Sugerencia de función
+description: Propose a new feature or UX improvement / Propón una idea de función nueva o una mejora de la experiencia
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -7,18 +7,18 @@ body:
     attributes:
       value: |
         Both **English** and **Chinese (中文)** are welcome. Feel free to check the [Roadmap](https://github.com/Nwflower/Reims-Go/blob/main/docs/roadmap.md) first.
-        支持使用 **中文** 或 **English** 填写，建议先查阅 [开发路线图](https://github.com/Nwflower/Reims-Go/blob/main/docs/roadmap.md) 确认是否已在规划中。
+        Puedes escribir en **español** o en **English**; se recomienda consultar antes la [hoja de ruta de desarrollo](https://github.com/Nwflower/Reims-Go/blob/main/docs/roadmap.md) para confirmar si ya está planificado.
 
   - type: textarea
     id: summary
     attributes:
-      label: Problem or Feature Idea / 你希望解决什么问题或新增什么功能？
-      description: Describe the workflow or pain point this would improve / 说明具体使用场景、痛点或期望能力
+      label: Problem or Feature Idea / ¿Qué problema quieres resolver o qué función quieres añadir?
+      description: Describe the workflow or pain point this would improve / Describe el escenario de uso concreto, el problema o la capacidad que esperas
     validations:
       required: true
 
   - type: textarea
     id: details
     attributes:
-      label: Proposed Design or References (Optional) / 交互设想或参考案例（可选）
-      description: Mockups, CLI examples, or similar tools / 可附草图、CLI 用法设想或参考产品
+      label: Proposed Design or References (Optional) / Propuesta de interacción o casos de referencia (opcional)
+      description: Mockups, CLI examples, or similar tools / Puedes adjuntar bocetos, ideas de uso de la CLI o productos de referencia

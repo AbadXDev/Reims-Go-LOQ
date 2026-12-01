@@ -1,85 +1,85 @@
-# 插件系统架构（Plugin Architecture）
+# Arquitectura del sistema de plugins (Plugin Architecture)
 
-> 状态：**核心内核、内置扩展、主题引擎、Sidecar 托管与 CLI/GUI 管理已落地**；市场远端索引与 L2 脚本层按需迭代。
-> 关联文档：[`architecture.md`](architecture.md) · [`design-guidelines.md`](design-guidelines.md) · [`portable-runtime-spec.md`](portable-runtime-spec.md)
-
----
-
-## 1. 目标、约束与非目标
-
-### 1.1 目标插件类型
-
-| 类型 | 典型形态 |
-| :--- | :--- |
-| **主题与美化** | 宿主**不提供主题包，只提供主题扩展接口**；接口须能承载多套配色、字体、部件级样式、状态驱动装饰与交互增强并存的复杂主题（以 DSH 主题 dsh-claude-style 为参照） |
-| **运行时** | 自定义构建或镜像源的 `reims-vgpu` 运行时、上游 QEMU/OVMF 等其他运行时种类 |
-| **非 macOS 虚拟机** | 以 Linux 虚拟机为代表的客体平台驱动，复用体检、内存预检、绑核、QMP、任务与托盘能力 |
-| **Hook 与自动化** | 体检、建机、启停前后的拦截与观察；自定义命令；排障采集器；宿主侧桥接与兼容补偿 |
-
-### 1.2 硬约束
-
-| 约束 | 要求 |
-| :--- | :--- |
-| **第三方代码不进主进程** | 除编译期内置扩展外，任何插件代码都不在 `reims-go.exe` 进程内执行；插件崩溃、死循环或内存失控不得拖垮主窗口与运行中的 VM |
-| **零外部运行时依赖** | 用户无需安装 Node.js / Bun / Python / MSYS2 即可使用任一官方插件层级 |
-| **数据目录隔离** | 插件包、私有数据、日志与第三方运行时全部位于 `<DataRoot>` 下 |
-| **许可证防火墙** | Apache-2.0 本体与 GPL/LGPL 组件只经独立子进程 + 协议通信协作，禁止静态链接或进程内耦合 |
-| **配置写入铁律** | 对 `reims-ctl` 管理的 VM，插件只能提交「意图」，由宿主统一经 `reims-ctl set` 落盘，严禁直改 `vm.toml` |
-| **人工确认红线** | UAC 提权、重启 Windows、macOS 图形安装向导等不提供任何插件权限，插件只能请求宿主弹出确认 |
-| **敏感字段零外泄** | 序列号、MLB、UUID、ROM、MAC 不进入任何插件可读的数据面；插件贡献的排障内容必经宿主脱敏 |
-| **GUI 与 CLI 同源** | 插件管理、驱动路由、Hook 管线位于 `internal/`，桌面与 `reims-go <subcommand>` 行为一致 |
-
-### 1.3 非目标
-
-- 不采用 Go 原生 `plugin` 包（不支持 Windows，且强耦合编译器与依赖版本），不进程内加载第三方 DLL。
-- 不把核心拆成「万物皆插件」的全动态微内核：体检、单实例托盘、Wails 窗口与 CLI 路由保持静态编译。
-- 不用插件、DLL 注入或 API Hook 替代上游引擎补丁（见 §5.5）。
-- 不发布官方主题插件包：除内置浅色/深色外不提供任何主题，但完整保留主题扩展接口（§5.1）。
-- 不托管、不分发任何 Apple 专有文件；插件市场拒收此类包。
+> Estado: **el núcleo central, las extensiones integradas, el motor de temas, la gestión de Sidecar y la administración por CLI/GUI ya están implementados**; el índice remoto del mercado y la capa de scripts L2 se iteran según necesidad.
+> Documentos relacionados: [`architecture.md`](architecture.md) · [`design-guidelines.md`](design-guidelines.md) · [`portable-runtime-spec.md`](portable-runtime-spec.md)
 
 ---
 
-## 2. 参考系统与取舍
+## 1. Objetivos, restricciones y no objetivos
 
-| 维度 | Magpie（Go 宿主 + Bun 插件宿主） | DSH（Cordis「万物皆插件」） | Reims-Go 取舍 |
+### 1.1 Tipos de plugin objetivo
+
+| Tipo | Forma típica |
+| :--- | :--- |
+| **Temas y personalización** | El anfitrión **no ofrece paquetes de temas, solo la interfaz de extensión de temas**; la interfaz debe poder albergar temas complejos con múltiples esquemas de color, fuentes, estilos por componente, decoración guiada por estado y mejoras de interacción coexistiendo (con el tema DSH dsh-claude-style como referencia) |
+| **Runtime** | Runtime `reims-vgpu` de compilación o fuente de imágenes personalizada, y otros tipos de runtime como el QEMU/OVMF de upstream |
+| **Máquinas virtuales que no son macOS** | Controladores de plataforma invitada, representados por las máquinas virtuales Linux, reutilizando la revisión de salud, la comprobación previa de memoria, la afinidad de núcleos, QMP, las tareas y la bandeja |
+| **Hook y automatización** | Intercepción y observación antes y después de la revisión de salud, la creación y el arranque/parada de la máquina virtual; comandos personalizados; recopiladores de diagnóstico; puentes y compensaciones de compatibilidad del lado del anfitrión |
+
+### 1.2 Restricciones estrictas
+
+| Restricción | Requisito |
+| :--- | :--- |
+| **El código de terceros no entra en el proceso principal** | Salvo las extensiones integradas en tiempo de compilación, ningún código de plugin se ejecuta dentro del proceso `reims-go.exe`; un plugin que se cierra, entra en bucle infinito o descontrola la memoria no debe tumbar la ventana principal ni las máquinas virtuales en ejecución |
+| **Cero dependencias de runtime externas** | El usuario no necesita instalar Node.js / Bun / Python / MSYS2 para usar cualquier nivel oficial de plugin |
+| **Aislamiento del directorio de datos** | Los paquetes de plugins, los datos privados, los registros y los runtimes de terceros viven todos bajo `<DataRoot>` |
+| **Cortafuegos de licencias** | El núcleo Apache-2.0 y los componentes GPL/LGPL solo colaboran mediante subprocesos independientes + comunicación por protocolo; prohibido el enlace estático o el acoplamiento dentro del proceso |
+| **Regla de oro de escritura de configuración** | Para las máquinas virtuales gestionadas por `reims-ctl`, los plugins solo pueden enviar «intenciones», que el anfitrión escribe de forma unificada mediante `reims-ctl set`; terminantemente prohibido modificar `vm.toml` directamente |
+| **Línea roja de confirmación humana** | La elevación UAC, reiniciar Windows, el asistente gráfico de instalación de macOS, etc., no ofrecen ningún permiso a los plugins; estos solo pueden pedir al anfitrión que muestre una confirmación |
+| **Cero fuga de campos sensibles** | El número de serie, MLB, UUID, ROM y MAC no entran en ninguna superficie de datos legible por plugins; el contenido de diagnóstico aportado por plugins debe pasar por la desensibilización del anfitrión |
+| **GUI y CLI de la misma fuente** | La gestión de plugins, el enrutado de controladores y la canalización de Hook viven en `internal/`; el escritorio y `reims-go <subcommand>` se comportan igual |
+
+### 1.3 No objetivos
+
+- No se usa el paquete nativo `plugin` de Go (no admite Windows y acopla fuertemente el compilador y las versiones de dependencias), ni se cargan DLL de terceros dentro del proceso.
+- No se descompone el núcleo en un microkernel totalmente dinámico de «todo es un plugin»: la revisión de salud, la bandeja de instancia única, la ventana Wails y el enrutado CLI se mantienen compilados de forma estática.
+- No se sustituyen los parches del motor de upstream con plugins, inyección de DLL o API Hook (ver §5.5).
+- No se publica ningún paquete oficial de temas: salvo el claro/oscuro integrado no se ofrece ningún tema, pero la interfaz de extensión de temas se conserva completa (§5.1).
+- No se aloja ni distribuye ningún archivo propietario de Apple; el mercado de plugins rechaza ese tipo de paquetes.
+
+---
+
+## 2. Sistemas de referencia y decisiones
+
+| Dimensión | Magpie (anfitrión Go + anfitrión de plugins Bun) | DSH (Cordis «todo es un plugin») | Decisión de Reims-Go |
 | :--- | :--- | :--- | :--- |
-| 内核 | 编译期内置插件注册表（`Requires/Provides/Apply/OnDispose`）+ 社区插件管理器，两者在扩展点交汇 | 极小 DI 内核，所有功能皆插件，依赖就绪自动激活、缺失级联卸载 | 取 Magpie 的**单注册表、两种来源**；取 DSH 的**可逆副作用**与依赖驱动激活；不做全动态微内核 |
-| 执行隔离 | 按能力分层：进程内 JS（µs 级热路径，无 I/O，严格时限）/ 共享 Bun 子进程 / 沙箱 iframe | 全部进程内同权限，`node:vm` 与同源 iframe 明确声明非安全边界 | Reims-Go **无微秒级热路径**，进程内脚本收益不足以抵消风险 → 所有插件代码进程外执行，且**每插件独立进程** |
-| 失败策略 | 每个扩展点显式 fail-open / fail-closed | 可选插件失败继续、必需清单失败退出；UI 单元格错误边界 | 扩展点契约中写明分发模式与失败策略 |
-| UI | `sandbox=allow-scripts` iframe + `connect-src 'none'` + bridge + 服务端二次校验 + 主题变量 | 类型化 Slot（声明即占有）+ 主题令牌 + SVG 校验；共享 React 实例随宿主升级易碎 | 声明式贡献由宿主原生渲染为主；iframe 面板为逃生舱；不共享前端依赖 |
-| 分发 | npm/git/本地 + 带 sha512 的兜底分发分支；远端索引 + 内嵌副本 | 事务安装（快照回滚、包名版本核对、下载前兼容预检）、安全模式恢复；无签名 | 事务安装 + 下载前预检 + SHA-256 + 签名分级 + 远端索引与内嵌兜底 |
-| 已知教训 | Windows 上包管理器并发写丢失；孤儿进程（需按进程树终止）；`Origin: null` 绕过 CORS；空列表保存抹掉全部插件；嵌入引擎无内存上限 | 进程内插件一个未捕获异常拖垮宿主；整段配置替换难用 | 不引入包管理器；Job Object；严格 Origin 校验；状态文件「读失败即报错」；内存上限靠进程级限制 |
+| Núcleo | Registro de plugins integrados en tiempo de compilación (`Requires/Provides/Apply/OnDispose`) + gestor de plugins de la comunidad; ambos se encuentran en los puntos de extensión | Microkernel DI mínimo, todas las funciones son plugins; activación automática cuando las dependencias están listas, desinstalación en cascada si faltan | Se toma de Magpie el **registro único con dos orígenes**; se toman de DSH los **efectos secundarios reversibles** y la activación guiada por dependencias; no se hace un microkernel totalmente dinámico |
+| Aislamiento de ejecución | Por niveles de capacidad: JS dentro del proceso (ruta caliente de µs, sin E/S, límite de tiempo estricto) / subproceso Bun compartido / iframe en sandbox | Todo dentro del proceso con los mismos permisos; `node:vm` y los iframe del mismo origen se declaran explícitamente no fronteras de seguridad | Reims-Go **no tiene ruta caliente de microsegundos**, el beneficio de los scripts dentro del proceso no compensa el riesgo → todo el código de plugins se ejecuta fuera del proceso, y **cada plugin en su propio proceso** |
+| Estrategia ante fallos | Cada punto de extensión declara explícitamente fail-open / fail-closed | Si un plugin opcional falla se continúa, si falla la lista obligatoria se sale; límites de error en celdas de UI | El contrato del punto de extensión declara el modo de distribución y la estrategia ante fallos |
+| UI | iframe con `sandbox=allow-scripts` + `connect-src 'none'` + bridge + segunda validación en el servidor + variables de tema | Slot tipados (declarar es ocupar) + tokens de tema + validación SVG; la instancia compartida de React se rompe fácil al actualizar el anfitrión | Principalmente contribuciones declarativas renderizadas de forma nativa por el anfitrión; los paneles iframe son la vía de escape; no se comparten dependencias del frontend |
+| Distribución | npm/git/local + rama de distribución de respaldo con sha512; índice remoto + copia integrada | Instalación transaccional (reversión por instantánea, comprobación de nombre y versión del paquete, comprobación previa de compatibilidad antes de descargar), recuperación en modo seguro; sin firma | Instalación transaccional + comprobación previa antes de descargar + SHA-256 + niveles de firma + índice remoto con respaldo integrado |
+| Lecciones conocidas | Escrituras concurrentes del gestor de paquetes en Windows que se pierden; procesos huérfanos (hay que terminar por árbol de procesos); `Origin: null` que salta CORS; guardar una lista vacía borra todos los plugins; motor integrado sin límite de memoria | Un plugin dentro del proceso con una excepción no capturada tumba el anfitrión; reemplazar la configuración entera es incómodo | No se introduce gestor de paquetes; Job Object; validación estricta de Origin; archivo de estado con «si la lectura falla, error»; límite de memoria por proceso |
 
 ---
 
-## 3. 总体架构
+## 3. Arquitectura general
 
-### 3.1 一个注册表 + 分层执行
+### 3.1 Un registro + ejecución por niveles
 
 ```mermaid
 flowchart TB
-    subgraph Exe["reims-go.exe（可信核心）"]
-        Reg["扩展点注册表\n依赖解析 · 可逆副作用 · Reconcile"]
-        Builtin["内置扩展（编译期注册）\n核心：reims 驱动 · 默认主题 · 启动准备 · 兼容补偿\n可选：宿客桥接 · 剪贴板 · 输入服务 · 窗口安装引导 · reims-vgpu 运行时种类"]
-        Mgr["插件管理器\n清单校验 · 事务安装 · 状态 · 安全模式"]
-        Broker["Host API 代理\n权限校验 · 脱敏 · 限流 · 审计"]
-        Sup["进程监管器\nJob Object · 重启退避 · 健康检查"]
-        Asset["插件资源路由\nCSP · 路径校验 · Origin 校验"]
+    subgraph Exe["reims-go.exe (núcleo confiable)"]
+        Reg["Registro de puntos de extensión\nResolución de dependencias · Efectos secundarios reversibles · Reconcile"]
+        Builtin["Extensiones integradas (registro en tiempo de compilación)\nNúcleo: controlador reims · Tema predeterminado · Preparación de arranque · Compensación de compatibilidad\nOpcionales: puente anfitrión/máquina virtual · Portapapeles · Servicio de entrada · Guía de instalación en ventana · Tipos de runtime reims-vgpu"]
+        Mgr["Gestor de plugins\nValidación de manifiestos · Instalación transaccional · Estado · Modo seguro"]
+        Broker["Proxy de la Host API\nComprobación de permisos · Ocultación de datos · Límites de uso · Auditoría"]
+        Sup["Supervisor de procesos\nJob Object · Espera creciente al reiniciar · Comprobaciones de salud"]
+        Asset["Enrutado de recursos de plugins\nCSP · Validación de rutas · Validación de Origin"]
     end
-    subgraph L1["L1 声明层（纯数据）"]
-        D1["主题 · 图标 · 语言 · VM 模板 · 运行时源 · 规则 Hook"]
+    subgraph L1["L1 Capa declarativa (solo datos)"]
+        D1["Temas · Iconos · Idiomas · Plantillas de máquina virtual · Fuentes de runtime · Hooks de reglas"]
     end
-    subgraph RT["运行时包（原生二进制）"]
-        R1["仅由驱动以子进程调用"]
+    subgraph RT["Paquetes de runtime (binarios nativos)"]
+        R1["Solo lo invoca el controlador como subproceso"]
     end
-    subgraph L2["L2 脚本宿主（预留）"]
-        S1["reims-go 隐藏子命令进程\n内嵌 JS 引擎 · 进程级内存/CPU 上限"]
+    subgraph L2["L2 Anfitrión de scripts (reservado)"]
+        S1["Proceso de subcomando oculto de reims-go\nMotor JS integrado · Límites de memoria/CPU por proceso"]
     end
-    subgraph L3["L3 Sidecar（任意语言 exe）"]
-        X1["Linux 驱动 · 代码 Hook · 命令 · 排障采集"]
+    subgraph L3["L3 Sidecar (exe en cualquier lenguaje)"]
+        X1["Controlador Linux · Hooks de código · Comandos · Recopilación de diagnóstico"]
     end
     subgraph L4["L4 UI"]
-        U1["声明式贡献（原生渲染）· 沙箱 iframe 面板（后置）"]
+        U1["Contribuciones declarativas (renderizado nativo) · Paneles iframe en sandbox (posterior)"]
     end
     Builtin --> Reg
     Mgr --> Reg
@@ -89,360 +89,360 @@ flowchart TB
     L4 <-->|"bridge"| Asset --> Broker
 ```
 
-| 层 | 执行机制 | 隔离 | 宿主可强制的约束 | 典型插件 |
+| Nivel | Mecanismo de ejecución | Aislamiento | Restricciones que el anfitrión puede imponer | Plugins típicos |
 | :--- | :--- | :--- | :--- | :--- |
-| **Builtin** | Go 代码，编译期注册到同一注册表 | 可信 | 全部 | reims 驱动、宿客桥接、兼容补偿、默认主题 |
-| **L1 声明层** | JSON + 静态资源，由宿主解析 | 无代码 | 全部（Schema 白名单） | 主题、图标、语言、VM 模板、运行时源、规则 Hook |
-| **运行时包** | 原生二进制，**只被驱动以子进程调用**，自身不注册扩展点 | 进程级 | 来源、哈希、签名 | `reims-vgpu` 变体、Linux 用 QEMU/OVMF |
-| **L2 脚本宿主（预留）** | 由 `reims-go.exe` 以隐藏子命令拉起的独立进程，内嵌纯 Go JS 引擎运行单文件脚本；无文件/网络能力，仅宿主注入的 API | 进程级 + 引擎沙箱 | 全部；Job Object 限制内存与 CPU | 轻量 Hook、体检规则、日志告警 |
-| **L3 Sidecar** | 独立 exe，每插件一个进程，双向 JSON-RPC 2.0 | 进程级；**OS 权限等同当前用户** | 仅 Host API 访问面 | Linux 驱动、代码 Hook、CLI 命令、排障采集 |
-| **L4 UI** | 声明式贡献由宿主原生组件渲染；复杂交互用沙箱 iframe | 强 | 全部 | 驱动专属表单、菜单项、状态卡片、自定义面板 |
+| **Builtin** | Código Go, registrado en tiempo de compilación en el mismo registro | De confianza | Todas | Controlador reims, puente anfitrión–máquina virtual, compensaciones de compatibilidad, tema predeterminado |
+| **L1 capa declarativa** | JSON + recursos estáticos, analizados por el anfitrión | Sin código | Todas (lista blanca de Schema) | Temas, iconos, idiomas, plantillas de máquina virtual, fuentes de runtime, Hook de reglas |
+| **Paquete de runtime** | Binario nativo, **solo lo invoca el controlador como subproceso**, no registra puntos de extensión por sí mismo | A nivel de proceso | Origen, hash, firma | Variantes de `reims-vgpu`, QEMU/OVMF para Linux |
+| **L2 anfitrión de scripts (reservado)** | Proceso independiente lanzado por `reims-go.exe` como subcomando oculto, con un motor JS puro en Go integrado que ejecuta scripts de un solo archivo; sin capacidad de archivos/red, solo la API inyectada por el anfitrión | A nivel de proceso + sandbox del motor | Todas; Job Object limita memoria y CPU | Hook ligeros, reglas de revisión de salud, alertas de registros |
+| **L3 Sidecar** | exe independiente, un proceso por plugin, JSON-RPC 2.0 bidireccional | A nivel de proceso; **los permisos del sistema operativo son los del usuario actual** | Solo la superficie de acceso a la Host API | Controlador Linux, Hook de código, comandos CLI, recopilación de diagnóstico |
+| **L4 UI** | Contribuciones declarativas renderizadas por los componentes nativos del anfitrión; la interacción compleja usa iframe en sandbox | Fuerte | Todas | Formularios propios del controlador, elementos de menú, tarjetas de estado, paneles personalizados |
 
-**L2 的定位**：Hook 发生在秒级的 VM 生命周期上，没有 Magpie 那样的微秒级热路径，因此不把脚本引擎嵌入主进程。若出现「低信任 + 需要逻辑」的刚需，复用同一个 `reims-go.exe` 以隐藏子命令拉起脚本宿主进程：既不增加分发物、不要求用户装运行时，又获得进程级崩溃隔离与 Job Object 内存上限（纯 Go JS 引擎本身没有堆上限）。在此之前，L1 规则 Hook 与 L3 Sidecar 覆盖需求。
+**Posicionamiento de L2**: los Hook ocurren en el ciclo de vida de la máquina virtual, a escala de segundos; no existe una ruta caliente de microsegundos como la de Magpie, así que el motor de scripts no se integra en el proceso principal. Si surge la necesidad real de «baja confianza + necesita lógica», se reutiliza el mismo `reims-go.exe` lanzando el proceso anfitrión de scripts como subcomando oculto: no añade artefactos de distribución, no exige al usuario instalar un runtime, y obtiene aislamiento ante cierres a nivel de proceso y el límite de memoria de Job Object (el motor JS puro en Go no tiene límite de heap propio). Hasta entonces, los Hook de reglas L1 y los Sidecar L3 cubren la necesidad.
 
-**多合一包**：一个插件可在 `contributes` 中同时声明多种能力，例如 Linux 插件同时提供 L3 驱动、运行时源、规则 Hook 与创建向导 Schema。
+**Paquetes todo en uno**: un plugin puede declarar varias capacidades a la vez en `contributes`; por ejemplo, un plugin de Linux puede ofrecer a la vez un controlador L3, una fuente de runtime, Hook de reglas y el Schema del asistente de creación.
 
-### 3.2 内置功能先插件化
+### 3.2 Primero se convierten en plugins las funciones integradas
 
-扩展点先由内置功能使用一遍再对外开放。内置功能分两类，判断标准是用户关掉它之后，是「少了一项功能」还是「已有功能坏掉」：
+Los puntos de extensión los usan primero las funciones integradas antes de abrirse al exterior. Las funciones integradas se dividen en dos clases; el criterio es si, cuando el usuario la apaga, «pierde una función» o «se rompe una función existente»:
 
-- **核心** `builtin.core`：Reims-Go 离开它就无法运行 macOS 虚拟机的部分，包括 reims 驱动（驱动 id 仍为 `builtin.driver.reims-macos`）、默认主题（主题 id 仍为 `builtin.theme.default`）、启动准备（离线辅助盘、恢复模式引导切换、引导语言重放）与宿主兼容补偿（WHPX 降级、Win10 冷重启）。它是**系统插件**：始终启用，不能停用或卸载，插件页显示为一行「始终启用」，不参与「使用中」检查。两项兼容补偿作为核心的应用级设置保留开关，仅供排障。启动准备在同一个 `vm.beforeStart` 处理器里按固定顺序执行，引导语言重放必须在恢复模式切换（可能重建 OpenCore）之后。
-- **可选内置扩展**：Guest Tools 传输服务、剪贴板互通、宿主输入服务、虚拟机窗口安装引导。经同一注册表注册、可独立启停、停用后零残留，停用即真正停止（不被其他调用方重新拉起）。首批示例为默认开启的剪贴板互通（见 §5.4）。
+- **Núcleo** `builtin.core`: la parte sin la cual Reims-Go no puede ejecutar máquinas virtuales macOS, incluido el controlador reims (el id del controlador sigue siendo `builtin.driver.reims-macos`), el tema predeterminado (el id del tema sigue siendo `builtin.theme.default`), la preparación de arranque (disco auxiliar sin conexión, conmutación de arranque a Recuperación, repetición del idioma de arranque) y las compensaciones de compatibilidad del anfitrión (degradación WHPX, reinicio en frío de Win10). Es un **plugin del sistema**: siempre activo, no se puede desactivar ni desinstalar, la página de plugins lo muestra como una fila «siempre activo» y no participa en la comprobación de «en uso». Las dos compensaciones de compatibilidad se mantienen como ajustes a nivel de aplicación del núcleo, solo para diagnóstico. La preparación de arranque se ejecuta en un orden fijo dentro del mismo manejador `vm.beforeStart`; la repetición del idioma de arranque debe ir después de la conmutación de Recuperación (que puede reconstruir OpenCore).
+- **Extensiones integradas opcionales**: el servicio de transporte de Guest Tools, la sincronización del portapapeles, el servicio de entrada del anfitrión y la guía de instalación en la ventana de la máquina virtual. Se registran en el mismo registro, se pueden activar/desactivar de forma independiente, al desactivarse no dejan residuos y la desactivación detiene de verdad (ningún otro llamante las vuelve a arrancar). El primer ejemplo es la sincronización del portapapeles, activada por defecto (ver §5.4).
 
-核心由曾经拆开的七个内置插件合并而来（`builtin.RetiredIDs`）。启动时删除 `state.json` 中这些旧 ID 的记录，关闭过的兼容补偿转为对应的核心设置；启动 VM 时，参数归属账本中旧 ID 名下的片段移交给核心，继续沿用而不是被当作已卸载插件的残留剥离。
+El núcleo proviene de la fusión de siete plugins integrados que antes estaban separados (`builtin.RetiredIDs`). Al arrancar se borran de `state.json` los registros de esos ID antiguos, y las compensaciones de compatibilidad que estuvieran apagadas se convierten en los ajustes del núcleo correspondientes; al arrancar una máquina virtual, los fragmentos del libro de atribución de parámetros que estaban a nombre de los ID antiguos se traspasan al núcleo y se siguen usando, en lugar de tratarse como residuos de un plugin desinstalado y eliminarse.
 
 ---
 
-## 4. 内核机制
+## 4. Mecanismos del núcleo
 
-### 4.1 注册表与可逆副作用
+### 4.1 Registro y efectos secundarios reversibles
 
-- 每个已启用插件（含内置）拥有一个作用域，所有注册行为（提供服务、贡献扩展点、订阅事件、后台服务、Win32 钩子、QMP 监视）都登记一个释放函数；停用、卸载或升级时**逆序释放**，激活中途失败则回滚已登记项。
-- 插件声明 `requires` / `provides`（服务名 + 版本范围）。Reconcile 先关后开：先释放不再需要的插件及依赖其服务的插件，再按依赖求不动点激活。状态为 `off / pending / active / degraded / failed`。
-- **使用中不可移除**：仍有 VM 归属的驱动、仍被 VM 使用的运行时，不可停用或卸载；使用情况查询失败按「使用中」处理。
-- 内置扩展通过 `pluginApi` 版本做兼容检查；激活 panic 转为 `failed` 并回滚。
+- Cada plugin activado (incluidos los integrados) tiene un ámbito; toda acción de registro (ofrecer un servicio, contribuir a un punto de extensión, suscribirse a eventos, servicios en segundo plano, hooks de Win32, monitores QMP) registra una función de liberación; al desactivar, desinstalar o actualizar se **libera en orden inverso**, y si la activación falla a mitad se revierte lo ya registrado.
+- Los plugins declaran `requires` / `provides` (nombre del servicio + rango de versiones). Reconcile primero cierra y luego abre: primero libera los plugins que ya no se necesitan y los que dependen de sus servicios, y después activa hasta el punto fijo según las dependencias. Los estados son `off / pending / active / degraded / failed`.
+- **En uso no se puede retirar**: un controlador al que aún pertenecen máquinas virtuales, o un runtime que aún usan máquinas virtuales, no se puede desactivar ni desinstalar; si la consulta de uso falla se trata como «en uso».
+- Las extensiones integradas comprueban compatibilidad mediante la versión de `pluginApi`; un panic en la activación se convierte en `failed` y se revierte.
 
-### 4.2 扩展点目录
+### 4.2 Catálogo de puntos de extensión
 
-| 扩展点 | 来源层 | 基数 | 失败策略 |
+| Punto de extensión | Nivel de origen | Cardinalidad | Estrategia ante fallos |
 | :--- | :--- | :--- | :--- |
-| `themes`（令牌、配色方案、字体、图标、背景、提示音、样式表、状态装饰） | Builtin · L1 | 按 id，同一时刻仅一个主题包生效 | 回退内置默认主题 |
-| `uiScripts`（交互主题脚本） | 主窗口受信任脚本 | 随所属主题包 | 单个功能出错只停用该功能；整体失败回退到无脚本的主题 |
-| `locales`（声明式语言包：分域 `files`、可选包内 `.woff2` 字体、`pluginOverrides` 跨插件翻译覆盖） | Builtin · L1（纯 JSON + WOFF2，免高危权限） | 按 BCP-47 语种与信任等级合并，覆盖 GUI、Win32 浮层、托盘与 CLI | 缺失词条沿有界多跳 `fallback` 链回退至内置语种；单条坏模板自动回退不崩宿主 |
-| `inputFilters` | Builtin · L1（仅声明式规则） | 有序列表 | 规则非法即忽略；宿主输入服务异常时卸载钩子、放行原始输入 |
-| `vmTemplates` | Builtin · L1 | 列表 | 跳过非法项 |
-| `runtimeSources` | Builtin · L1 | 列表 | 跳过该源，回退其他源 |
-| `runtimeKinds` / `runtimes` | Builtin · 运行时包 | 按种类 | 不激活，相关 VM 提示运行时不可用 |
-| `guestDrivers` | Builtin · L3 | 按 id | 该驱动的 VM 标记「驱动不可用」，其他 VM 不受影响 |
-| `hooks` | Builtin · L1 · L2 · L3 | 有序列表 | 按事件模式（§4.3） |
-| `commands` | Builtin · L2 · L3 | 按 id | 报错并提示 |
-| `menus` / `vmCards` / `settingsPages` / `statusItems` | 声明式 | 列表，设数量上限 | 隐藏该项 |
-| `panels` | L4 iframe | 限定槽位 | 错误占位 + 重试 |
-| `diagnostics` | Builtin · L3 | 列表 | 跳过；输出强制脱敏 |
+| `themes` (tokens, esquemas de color, fuentes, iconos, fondos, sonidos de aviso, hojas de estilo, decoración por estado) | Builtin · L1 | Por id; solo un paquete de temas activo a la vez | Vuelve al tema predeterminado integrado |
+| `uiScripts` (scripts de temas interactivos) | Script de confianza en la ventana principal | Con su paquete de temas | Si una función falla solo se desactiva esa función; si falla todo, vuelve al tema sin scripts |
+| `locales` (paquete de idioma declarativo: `files` por dominio, fuente `.woff2` opcional dentro del paquete, `pluginOverrides` para sobrescribir traducciones entre plugins) | Builtin · L1 (JSON puro + WOFF2, sin permisos peligrosos) | Se fusiona por idioma BCP-47 y nivel de confianza, cubriendo GUI, capas flotantes Win32, bandeja y CLI | Las entradas ausentes vuelven a los idiomas integrados por la cadena `fallback` de saltos limitados; una plantilla defectuosa individual vuelve atrás automáticamente sin tumbar el anfitrión |
+| `inputFilters` | Builtin · L1 (solo reglas declarativas) | Lista ordenada | Una regla no válida se ignora; si el servicio de entrada del anfitrión falla, se desinstala el hook y se deja pasar la entrada original |
+| `vmTemplates` | Builtin · L1 | Lista | Se salta el elemento no válido |
+| `runtimeSources` | Builtin · L1 | Lista | Se salta esa fuente y se vuelve a otras |
+| `runtimeKinds` / `runtimes` | Builtin · paquete de runtime | Por tipo | No se activa; las máquinas virtuales relacionadas avisan de que el runtime no está disponible |
+| `guestDrivers` | Builtin · L3 | Por id | Las máquinas virtuales de ese controlador se marcan «controlador no disponible»; las demás no se ven afectadas |
+| `hooks` | Builtin · L1 · L2 · L3 | Lista ordenada | Según el modo del evento (§4.3) |
+| `commands` | Builtin · L2 · L3 | Por id | Error y aviso |
+| `menus` / `vmCards` / `settingsPages` / `statusItems` | Declarativo | Lista, con límite de cantidad | Se oculta ese elemento |
+| `panels` | L4 iframe | Ranuras limitadas | Marcador de error + reintentar |
+| `diagnostics` | Builtin · L3 | Lista | Se salta; la salida se desensibiliza obligatoriamente |
 
-UI 槽位采用「声明即占有」：宿主预定义 `vm.toolbar`、`vm.card`、`settings.plugin`，后续按真实需求再增加 `sidebar.footer`、`statusbar.right`、`create.source`；插件只能向已声明槽位贡献。
+Las ranuras de UI usan «declarar es ocupar»: el anfitrión predefine `vm.toolbar`, `vm.card` y `settings.plugin`, y añadirá después según necesidades reales `sidebar.footer`, `statusbar.right` y `create.source`; los plugins solo pueden contribuir a ranuras ya declaradas.
 
-### 4.3 Hook 事件与分发模式
+### 4.3 Eventos Hook y modos de distribución
 
-分发模式与失败策略是事件契约的一部分：
+El modo de distribución y la estrategia ante fallos forman parte del contrato del evento:
 
-| 事件 | 触发位置 | 模式 | 时限 | 失败策略 |
+| Evento | Dónde se dispara | Modo | Límite de tiempo | Estrategia ante fallos |
 | :--- | :--- | :--- | :--- | :--- |
-| `host.preflight` | 体检完成后 | 收集：追加优化建议/警告 | 500 ms | 丢弃该插件结果 |
-| `vm.beforeCreate` | 校验通过后、创建前 | 拦截：校验错误或默认值补丁 | 2 s | 补丁丢弃、放行 |
-| `vm.afterCreate` | 创建成功后 | 观察 | 异步 30 s | 只记录 |
-| `vm.beforeStart` | 启动准备阶段 | 拦截：返回启动意图（§4.4） | 每插件 2 s，链路 10 s | 意图丢弃、放行；仅声明 `blocking` 且用户启用的守卫可阻断 |
-| `vm.afterStart` | 拿到 PID / QMP / SSH 端口后 | 观察：注册后台监视、通知 | 异步 | 只记录 |
-| `vm.beforeStop` / `vm.afterStop` / `vm.deleted` | 关机/删除前后 | 观察 | 异步 | 只记录 |
-| `log.onLine` | VM 日志行进入监视器 | 观察：里程碑、告警、修复建议 | 批量投递，超时丢弃 | 背压时丢弃，绝不阻塞日志 |
-| `command.invoke` | 菜单点击或 CLI 调用 | 请求/响应 | 30 s | 报错 |
+| `host.preflight` | Al terminar la revisión de salud | Recopilación: añade sugerencias de optimización/avisos | 500 ms | Se descarta el resultado de ese plugin |
+| `vm.beforeCreate` | Tras pasar la validación, antes de crear | Intercepción: error de validación o parche de valores predeterminados | 2 s | El parche se descarta y se deja pasar |
+| `vm.afterCreate` | Tras crear con éxito | Observación | Asíncrono 30 s | Solo se registra |
+| `vm.beforeStart` | Fase de preparación de arranque | Intercepción: devuelve la intención de arranque (§4.4) | 2 s por plugin, 10 s la cadena | La intención se descarta y se deja pasar; solo pueden bloquear los guardianes que declaren `blocking` y el usuario haya activado |
+| `vm.afterStart` | Tras obtener PID / QMP / puerto SSH | Observación: registra monitores en segundo plano, notificaciones | Asíncrono | Solo se registra |
+| `vm.beforeStop` / `vm.afterStop` / `vm.deleted` | Antes/después de apagar/eliminar | Observación | Asíncrono | Solo se registra |
+| `log.onLine` | Una línea de registro de la máquina virtual entra en el monitor | Observación: hitos, alertas, sugerencias de reparación | Entrega por lotes; al agotar el tiempo se descarta | Con contrapresión se descarta; nunca bloquea el registro |
+| `command.invoke` | Clic en un menú o llamada CLI | Solicitud/respuesta | 30 s | Error |
 
-同一事件的处理器按「内置 → 用户排序」执行；连续超时或异常达阈值的插件自动降级为 `degraded` 并在插件页提示原因，不阻断 VM 启停。
+Los manejadores de un mismo evento se ejecutan en orden «integrados → orden del usuario»; un plugin que agota el tiempo o lanza excepciones de forma continua hasta el umbral se degrada automáticamente a `degraded` y la página de plugins muestra el motivo, sin bloquear el arranque ni la parada de la máquina virtual.
 
-### 4.4 启动意图与参数归属账本
+### 4.4 Intención de arranque y libro de atribución de parámetros
 
-`vm.beforeStart` 处理器不能直接调用 `reims-ctl`，只能返回启动意图：
+Los manejadores de `vm.beforeStart` no pueden llamar directamente a `reims-ctl`; solo pueden devolver una intención de arranque:
 
-| 意图项 | 约束 |
+| Elemento de la intención | Restricción |
 | :--- | :--- |
-| QEMU 参数片段 | 带归属（插件 id）；只允许宿主白名单内的选项族；同一选项多方设置时按优先级取一并告警 |
-| 子进程环境变量 | 仅限插件命名空间前缀，或宿主白名单变量 |
-| 前置检查 | 人话化的警告或阻断理由 |
-| 启动后动作 | 由宿主执行的受控动作（打开端口转发、注册监视等） |
+| Fragmentos de parámetros QEMU | Con atribución (id del plugin); solo se permiten las familias de opciones de la lista blanca del anfitrión; si varias partes fijan la misma opción, se toma una por prioridad y se avisa |
+| Variables de entorno del subproceso | Solo el prefijo del espacio de nombres del plugin, o variables de la lista blanca del anfitrión |
+| Comprobaciones previas | Avisos en lenguaje humano o motivos de bloqueo |
+| Acciones tras el arranque | Acciones controladas ejecutadas por el anfitrión (abrir redirección de puertos, registrar monitores, etc.) |
 
-宿主合并所有意图后，对 `reims-ctl` 管理的 VM **一次**经 `reims-ctl set --extra-args` 写入，并在 VM 目录维护**参数归属账本**，记录每个片段的归属。插件停用或卸载时按账本精确剥离其片段；现有按功能各写一对合并/剥离函数的做法（离线辅助盘、Guest Tools、`kernel-irqchip=off`、Win10 冷重启 QMP 通道）统一迁到账本之上。用户在「高级」中手写的 `--extra-args` 不属于任何插件，永不被自动剥离。
+Tras fusionar todas las intenciones, el anfitrión escribe **una sola vez** mediante `reims-ctl set --extra-args` en las máquinas virtuales gestionadas por `reims-ctl`, y mantiene en el directorio de la máquina virtual un **libro de atribución de parámetros** que registra la atribución de cada fragmento. Al desactivar o desinstalar un plugin, sus fragmentos se retiran con precisión según el libro; el enfoque actual de escribir un par de funciones de fusión/retirada por función (disco auxiliar sin conexión, Guest Tools, `kernel-irqchip=off`, canal QMP de reinicio en frío de Win10) se migra de forma unificada sobre el libro. Los `--extra-args` escritos a mano por el usuario en «Avanzado» no pertenecen a ningún plugin y nunca se retiran automáticamente.
 
 ---
 
-## 5. 四类插件专项设计
+## 5. Diseño específico de las cuatro clases de plugins
 
-### 5.1 主题与美化（宿主只提供接口）
+### 5.1 Temas y personalización (el anfitrión solo ofrece la interfaz)
 
-除内置浅色/深色外，Reims-Go 不发布主题包，但主题扩展接口按能承载 dsh-claude-style 级复杂主题设计。该主题在 DSH 上的实践表明：宿主没有稳定契约时，主题只能依附带哈希的类名、自建页面观察总线与帧管线、按结构写覆盖层，宿主改版即失效，样式匹配性能也受拖累。Reims-Go 由宿主主动提供这些契约。
+Salvo el claro/oscuro integrado, Reims-Go no publica paquetes de temas, pero la interfaz de extensión de temas está diseñada para albergar temas complejos del nivel de dsh-claude-style. La práctica de ese tema en DSH demuestra que, sin un contrato estable del anfitrión, un tema solo puede apoyarse en nombres de clase con hash, construir su propio bus de observación de página y su canalización de fotogramas, y escribir capas de sobrescritura según la estructura: al cambiar de versión el anfitrión deja de funcionar, y el rendimiento de coincidencia de estilos también se resiente. Reims-Go ofrece esos contratos activamente desde el anfitrión.
 
-**UI 契约（`uiApi`，随 `pluginApi` 版本化，由前端构建生成 `ui-contract.json` 供主题作者校验）**
+**Contrato de UI (`uiApi`, versionado junto a `pluginApi`; la compilación del frontend genera `ui-contract.json` para que los autores de temas lo validen)**
 
-| 契约 | 内容 |
+| Contrato | Contenido |
 | :--- | :--- |
-| 设计令牌 | 单一来源（令牌数据同时生成 CSS 变量与前端常量），覆盖颜色、字体排印、形状、阴影、动效时长与缓动、层级；动效档位（含系统「减少动态效果」）在一处解析为文档属性，样式与脚本读同一个值 |
-| 部件 | 关键区域与控件挂稳定的部件类名（如 `rg-p-sidebar`、`rg-p-vm-header`、`rg-p-statusbar`），每个部件一个独立类名，便于浏览器按类名分桶匹配；主题选择器只允许使用部件、状态属性与令牌，不得依赖内部类名或界面文字 |
-| 状态属性 | 文档与区域上的只读状态：外观、当前视图、VM 显示状态、忙碌态、是否有错误、侧栏折叠 |
-| 槽位锚点 | 装饰与扩展内容的挂载点（如侧栏底部、VM 预览四角、状态栏、空状态区） |
+| Tokens de diseño | Fuente única (los datos de tokens generan a la vez las variables CSS y las constantes del frontend), cubriendo color, tipografía, forma, sombra, duración y suavizado de animación, y niveles; el nivel de animación (incluido el «reducir movimiento» del sistema) se resuelve en un solo sitio como atributo del documento, y estilos y scripts leen el mismo valor |
+| Componentes | Las zonas y controles clave llevan nombres de clase de componente estables (como `rg-p-sidebar`, `rg-p-vm-header`, `rg-p-statusbar`), un nombre de clase independiente por componente para facilitar que el navegador agrupe la coincidencia por clase; los selectores del tema solo pueden usar componentes, atributos de estado y tokens, sin depender de clases internas ni de textos de la interfaz |
+| Atributos de estado | Estado de solo lectura en el documento y las zonas: apariencia, vista actual, estado visible de la máquina virtual, estado ocupado, si hay errores, barra lateral plegada |
+| Anclas de ranura | Puntos de montaje para decoración y contenido de extensión (como la parte inferior de la barra lateral, las cuatro esquinas de la vista previa de la máquina virtual, la barra de estado, la zona de estado vacío) |
 
-契约内的部件、状态属性与令牌的重命名或删除属于 `uiApi` 主版本变更；前端构建检查契约中的每个部件仍由某个组件输出。
+Renombrar o eliminar componentes, atributos de estado y tokens dentro del contrato es un cambio de versión mayor de `uiApi`; la compilación del frontend comprueba que cada componente del contrato sigue siendo emitido por algún componente.
 
-**三档主题能力**
+**Tres niveles de capacidad de tema**
 
-| 档位 | 能力 | 层级与信任 | 对应复杂主题的典型需求 |
+| Nivel | Capacidad | Capa y confianza | Necesidades típicas de un tema complejo |
 | :--- | :--- | :--- | :--- |
-| **令牌主题** | 配色方案集合：少量种子色 + 声明式派生规则（按浅/深外观对种子做亮度、色度、透明度偏移）生成整套表面/文字/边框色阶；用户在宿主提供的编辑器中改种子、新建/复制/重命名/删除方案。字体（包内字体或用户字体目录）、图标与品牌标记替换、背景、按事件配置的提示音 | L1，宿主校验 | 多套配色预设与方案管理、自带字体、品牌标记、提示音 |
-| **样式主题** | 面向部件契约的样式表（宿主以 `@layer` 固定层叠顺序：基础 → 主题 → 用户）；声明式状态装饰（按状态表达式切换精灵图/动画帧，锚定槽位，如随 VM 启停与任务进度变化的吉祥物） | L1，宿主校验与清洗 | 窗框/侧栏/排印样式、状态动画吉祥物 |
-| **交互主题** | 主窗口内运行的受信任 UI 脚本，只经宿主 UI SDK 工作 | 高信任（`ui:script`） | 滚动、折叠、悬停预览等交互增强 |
+| **Tema de tokens** | Conjunto de esquemas de color: unos pocos colores semilla + reglas declarativas de derivación (desplazamientos de luminosidad, croma y opacidad sobre la semilla según apariencia clara/oscura) generan toda la escala de superficies/textos/bordes; el usuario cambia la semilla en el editor que ofrece el anfitrión y crea/copia/renombra/elimina esquemas. Fuentes (fuentes del paquete o del directorio de fuentes del usuario), sustitución de iconos y marcas, fondos, sonidos de aviso configurables por evento | L1, validado por el anfitrión | Varios preajustes de color y gestión de esquemas, fuentes propias, marcas, sonidos de aviso |
+| **Tema de estilos** | Hoja de estilos orientada al contrato de componentes (el anfitrión fija el orden de capas con `@layer`: base → tema → usuario); decoración declarativa por estado (cambia sprites/fotogramas de animación según expresiones de estado, anclada a ranuras, como una mascota que cambia con el arranque/parada de la máquina virtual y el progreso de las tareas) | L1, validado y limpiado por el anfitrión | Estilos de marco de ventana/barra lateral/tipografía, mascota animada por estado |
+| **Tema interactivo** | Script de UI de confianza que se ejecuta en la ventana principal, solo a través del SDK de UI del anfitrión | Confianza alta (`ui:script`) | Mejoras de interacción como desplazamiento, plegado, vista previa al pasar el cursor |
 
-**UI SDK**（交互主题的唯一受支持接口）：
+**SDK de UI** (la única interfaz admitida para los temas interactivos):
 
-- 生命周期：主题脚本导出装载函数，所有订阅、计时器与挂载都登记释放函数；切换或停用主题时逆序拆除，单个功能抛错不影响其余功能。
-- 只读状态订阅：非敏感的 VM 摘要、任务进度、当前视图、外观；不提供原始路径与敏感字段。
-- 宿主提供的页面观察总线、帧读写管线与按部件查询：主题不自建节点观察者，也不整页查询文档。
-- 槽位挂载：框架无关的 DOM 挂载，不共享宿主的 React 实例，避免随宿主依赖升级断裂。
-- 受限动作：仅开放非破坏性界面动作（折叠侧栏、打开设置、前置 VM 窗口等）；启停、删除、配置写入不在 SDK 中。
-- 主题设置：由 `settings` Schema 定义，宿主渲染设置页。
+- Ciclo de vida: el script del tema exporta una función de carga; todas las suscripciones, temporizadores y montajes registran funciones de liberación; al cambiar o desactivar el tema se desmonta en orden inverso, y si una función lanza un error no afecta a las demás.
+- Suscripción de estado de solo lectura: resúmenes no sensibles de la máquina virtual, progreso de tareas, vista actual, apariencia; no ofrece rutas sin procesar ni campos sensibles.
+- Bus de observación de página, canalización de lectura/escritura por fotograma y consulta por componente proporcionados por el anfitrión: el tema no construye observadores de nodos propios ni consulta el documento entero.
+- Montaje en ranuras: montaje DOM independiente del framework, sin compartir la instancia de React del anfitrión, para evitar roturas al actualizar las dependencias del anfitrión.
+- Acciones restringidas: solo acciones de interfaz no destructivas (plegar la barra lateral, abrir los ajustes, traer al frente la ventana de la máquina virtual, etc.); arrancar, parar, eliminar y escribir configuración no están en el SDK.
+- Ajustes del tema: definidos por el Schema de `settings`; el anfitrión renderiza la página de ajustes.
 
-**边界**：
+**Límites**:
 
-- 主窗口同一 JS 环境内的脚本不是安全边界（可操作 DOM），交互主题按高信任处理：需 `ui:script` 权限与显式确认，`community` 级默认不可启用；宿主在加载主题脚本前收起 Wails 绑定的全局对象，SDK 是唯一受支持的接口。
-- 样式清洗：禁止外部 `url()` 与远程 `@import`，资源只能引用包内清单中的文件；窗口拖拽区、焦点环与最小点击热区等可用性属性由宿主在更高层保留，不被主题覆盖。
-- 同一时刻只启用一个主题包，切换时先停用旧主题再装载新主题；安全模式一律回到内置主题。
-- 首帧前按当前主题内联令牌防闪烁；无边框窗口的标题栏由前端绘制，可随主题变化。
-- 主题只改视觉与交互呈现，不改文案、信息层级与操作入口（[`design-guidelines.md`](design-guidelines.md) 的主操作与破坏性操作约束由宿主守住）。
-- 需要读写用户文件或常驻服务的主题，以同包 L3 Sidecar 实现。
-- 开发支持：`reims-go plugin link` 链接本地目录并热重载；`reims-go plugin doctor` 校验样式只使用契约内的部件、状态属性与令牌。
+- Un script en el mismo entorno JS de la ventana principal no es una frontera de seguridad (puede manipular el DOM), así que los temas interactivos se tratan como de confianza alta: requieren el permiso `ui:script` y confirmación explícita, y el nivel `community` no puede activarlos por defecto; antes de cargar el script del tema, el anfitrión retira el objeto global enlazado por Wails, y el SDK es la única interfaz admitida.
+- Limpieza de estilos: prohibidos `url()` externos e `@import` remotos; los recursos solo pueden referenciar archivos del manifiesto del paquete; los atributos de usabilidad como la zona de arrastre de la ventana, el anillo de foco y el área mínima de clic los conserva el anfitrión en una capa superior y el tema no los sobrescribe.
+- Solo un paquete de temas activo a la vez; al cambiar, primero se desactiva el tema antiguo y luego se carga el nuevo; el modo seguro siempre vuelve al tema integrado.
+- Antes del primer fotograma se insertan en línea los tokens del tema actual para evitar parpadeos; la barra de título de la ventana sin bordes la dibuja el frontend y puede cambiar con el tema.
+- El tema solo cambia la presentación visual y de interacción; no cambia los textos, la jerarquía de la información ni los puntos de entrada de las acciones (las restricciones de acción principal y acción destructiva de [`design-guidelines.md`](design-guidelines.md) las garantiza el anfitrión).
+- Los temas que necesiten leer/escribir archivos del usuario o un servicio residente se implementan con un Sidecar L3 en el mismo paquete.
+- Soporte de desarrollo: `reims-go plugin link` enlaza un directorio local con recarga en caliente; `reims-go plugin doctor` valida que los estilos solo usen componentes, atributos de estado y tokens del contrato.
 
-### 5.2 运行时（运行时种类 + 运行时包）
+### 5.2 Runtime (tipos de runtime + paquetes de runtime)
 
-- `internal/runtime` 从单一 `reims-vgpu` 泛化为**运行时种类注册表**：内置 `reims-vgpu` 种类；插件可提供新种类（如上游 QEMU + OVMF）或同种类的社区构建。
-- 运行时 `manifest.json` 在 schema 2 基础上增加：`kind`；`runtime_api`（驱动依赖的命令行契约版本，含 `reims-ctl` 子命令集与输出格式）；`capabilities`（补丁与特性标识，替代按补丁名子串判断）。
-- 驱动声明所需运行时种类与 `runtime_api` 范围；不兼容时禁止启动并给出人话提示。
-- 存量布局 `runtimes/<commit>/` 保持不变，视为 `reims-vgpu` 种类；新种类安装到 `runtimes/<kind>/<version>/`，避免迁移存量数据。
-- 复用现有下载、续传、`SHA256SUMS.txt` 强校验、原子解压与多版本切换；第三方运行时不进入官方 `stable` 通道，安装前展示来源、许可证与补丁清单，并要求提供对应源码包（GPL 义务由分发者承担，市场审核把关）。
+- `internal/runtime` pasa de un único `reims-vgpu` a un **registro de tipos de runtime**: tipo integrado `reims-vgpu`; los plugins pueden ofrecer tipos nuevos (como QEMU + OVMF de upstream) o compilaciones de la comunidad del mismo tipo.
+- El `manifest.json` del runtime añade sobre el schema 2: `kind`; `runtime_api` (versión del contrato de línea de comandos del que depende el controlador, incluidos el conjunto de subcomandos de `reims-ctl` y el formato de salida); `capabilities` (identificadores de parches y funciones, en sustitución de la comprobación por subcadenas en el nombre del parche).
+- El controlador declara el tipo de runtime que necesita y el rango de `runtime_api`; si es incompatible se prohíbe el arranque y se muestra un aviso en lenguaje humano.
+- La disposición existente `runtimes/<commit>/` se mantiene y se trata como el tipo `reims-vgpu`; los tipos nuevos se instalan en `runtimes/<kind>/<version>/`, evitando migrar los datos existentes.
+- Se reutilizan la descarga existente, la reanudación, la validación estricta de `SHA256SUMS.txt`, la extracción atómica y el cambio entre versiones; los runtimes de terceros no entran en el canal oficial `stable`, y antes de instalar se muestran el origen, la licencia y la lista de parches, exigiendo el paquete de código fuente correspondiente (la obligación GPL la asume el distribuidor y la revisa el mercado).
 
-### 5.3 非 macOS 虚拟机（客体驱动，L3）
+### 5.3 Máquinas virtuales que no son macOS (controladores invitados, L3)
 
-**驱动抽象**：当前 `internal/app`、`internal/vmstart`、`internal/cli` 直接依赖 `internal/driver/reims` 的具体类型。抽象后：
+**Abstracción del controlador**: hoy `internal/app`, `internal/vmstart` e `internal/cli` dependen directamente de los tipos concretos de `internal/driver/reims`. Tras la abstracción:
 
-| 层 | 内容 |
+| Capa | Contenido |
 | :--- | :--- |
-| 通用 VM 模型 | 驱动 id + 名称、状态（`stopped / running / broken` 与过渡态）、CPU / 内存 / 磁盘摘要、目录、能力位 |
-| 驱动专有数据 | 不透明扩展字段 + 驱动提供的创建/设置 JSON Schema（宿主原生渲染，标注生效时机） |
-| 能力位 | `snapshot`、`cow_clone`、`resize`、`qmp`、`ssh`、`guest_tools`、`affinity`、`opencore`、`recovery`、`cloud_init`、`uefi_iso` 等；UI 与 CLI 按能力位显隐操作 |
-| 驱动动作 | `List / Show / ValidateCreate / Create / ValidateSet / Set / Start / Stop / Delete`，可选快照、派生、扩容与通用 `InvokeAction` |
+| Modelo genérico de máquina virtual | Id del controlador + nombre, estado (`stopped / running / broken` y estados de transición), resumen de CPU / memoria / disco, directorio, bits de capacidad |
+| Datos propios del controlador | Campos de extensión opacos + el JSON Schema de creación/ajustes que ofrece el controlador (renderizado de forma nativa por el anfitrión, con indicación de cuándo surte efecto) |
+| Bits de capacidad | `snapshot`, `cow_clone`, `resize`, `qmp`, `ssh`, `guest_tools`, `affinity`, `opencore`, `recovery`, `cloud_init`, `uefi_iso`, etc.; la UI y la CLI muestran u ocultan acciones según los bits de capacidad |
+| Acciones del controlador | `List / Show / ValidateCreate / Create / ValidateSet / Set / Start / Stop / Delete`, y opcionalmente instantáneas, derivación, ampliación y el genérico `InvokeAction` |
 
-- **VM 归属**：VM 目录内的标记文件 `.reims-go-driver` 记录驱动 id；无标记的存量 VM 归属 `builtin.driver.reims-macos`，并由数据迁移补写标记（[architecture.md](architecture.md) §4.7）。有标记的 VM 在其驱动缺席时仍以「驱动不可用」列出。驱动迁到另一个插件、id 随之改变时（市场插件不能使用 `builtin.` 前缀），在 `driver.RenamedDriverIDs` 登记旧 id 到新 id 的映射；标记文件不改写，降级后旧版本仍能识别。CLI 增加 `vm create --driver <id>`，其余 `vm` 子命令按归属自动路由。
-- **宿主共享服务**（驱动经反向调用复用）：体检报告、提交内存预检、大小核绑核、QMP 截屏与键入、缩略图、Guest Tools 注册、进程退出监视、任务进度、日志通道、托盘菜单。
-- **VM 进程归宿主托管**：驱动不直接派生 QEMU，而是请求宿主代为启动并返回 PID。这样 VM 进程不随驱动进程的 Job Object 被回收（驱动崩溃或重启不误杀 VM），绑核、退出监视与冷重启补偿也只在宿主实现一份。
-- **配置写入**：`reims-ctl set` 铁律约束 reims 管理的 VM；Linux 驱动自管配置文件，同样不允许 UI 拼接原始命令行。
-- **Linux 驱动的自身难点**：WHPX 直接启动与 Win10 冷重启补偿复用；显示路径（QEMU 窗口或 virtio-gpu，3D 加速**待验证**）；cloud-init seed 生成；发行版镜像下载与校验；客体代理（qemu-guest-agent 或 Guest Tools Linux 版）。上游 `reims-ctl` 是否支持非 macOS 客体**待验证**；若将来支持，Linux 驱动可退化为其薄封装。
-- 官方 Linux 驱动作为独立仓库的一方插件交付，用于验证驱动抽象；主程序不为它写特例代码。
+- **Propiedad de la máquina virtual**: el archivo marcador `.reims-go-driver` dentro del directorio de la máquina virtual registra el id del controlador; las máquinas virtuales existentes sin marcador pertenecen a `builtin.driver.reims-macos`, y la migración de datos les añade el marcador ([architecture.md](architecture.md) §4.7). Una máquina virtual con marcador sigue apareciendo como «controlador no disponible» cuando su controlador está ausente. Cuando un controlador se traslada a otro plugin y su id cambia (los plugins del mercado no pueden usar el prefijo `builtin.`), se registra en `driver.RenamedDriverIDs` la correspondencia del id antiguo al nuevo; el archivo marcador no se reescribe, y tras una degradación la versión antigua sigue reconociéndolo. La CLI añade `vm create --driver <id>`; el resto de subcomandos `vm` se enrutan automáticamente según la propiedad.
+- **Servicios compartidos del anfitrión** (el controlador los reutiliza mediante llamadas inversas): informe de revisión de salud, comprobación previa de memoria comprometida, afinidad de núcleos grandes/pequeños, captura de pantalla y escritura de teclas por QMP, miniaturas, registro en Guest Tools, supervisión de salida del proceso, progreso de tareas, canal de registros, menú de la bandeja.
+- **El proceso de la máquina virtual lo gestiona el anfitrión**: el controlador no lanza QEMU directamente, sino que pide al anfitrión que lo arranque en su nombre y devuelva el PID. Así el proceso de la máquina virtual no se retira junto con el Job Object del proceso del controlador (un cierre o reinicio del controlador no mata la máquina virtual por error), y la afinidad de núcleos, la supervisión de salida y la compensación de reinicio en frío se implementan una sola vez en el anfitrión.
+- **Escritura de configuración**: la regla de oro de `reims-ctl set` restringe las máquinas virtuales gestionadas por reims; el controlador Linux gestiona sus propios archivos de configuración, y tampoco se permite que la UI concatene líneas de comandos sin procesar.
+- **Dificultades propias del controlador Linux**: reutilización del arranque directo con WHPX y de la compensación de reinicio en frío de Win10; ruta de visualización (ventana QEMU o virtio-gpu, aceleración 3D **por verificar**); generación de la semilla cloud-init; descarga y validación de imágenes de distribuciones; agente invitado (qemu-guest-agent o la versión Linux de Guest Tools). Si el `reims-ctl` de upstream admite invitados que no son macOS está **por verificar**; si en el futuro lo admite, el controlador Linux puede degradarse a una envoltura fina suya.
+- El controlador oficial de Linux se entrega como plugin de primera parte en un repositorio independiente, para validar la abstracción del controlador; el programa principal no escribe código especial para él.
 
-### 5.4 Hook 与自动化
+### 5.4 Hook y automatización
 
-- **L1 规则 Hook**：条件 + 动作的声明式规则，条件只能引用宿主定义的事实（Windows 版本、GPU、驱动、能力位、运行时能力），动作只能产出 §4.4 的意图或受控动作，不图灵完备。覆盖「某宿主条件下追加参数」「启动后打开 SSH 终端」等大多数场景。
-- **L3 代码 Hook**：Sidecar 订阅事件，经同一意图通道生效；`log.onLine` 以批量形式投递。
-- **L2 脚本 Hook**：预留，启用条件见 §3.1。
+- **Hook de reglas L1**: reglas declarativas de condición + acción; las condiciones solo pueden referenciar hechos definidos por el anfitrión (versión de Windows, GPU, controlador, bits de capacidad, capacidades del runtime), y las acciones solo pueden producir las intenciones de §4.4 o acciones controladas; no es Turing completo. Cubre la mayoría de escenarios como «añadir parámetros bajo cierta condición del anfitrión» o «abrir un terminal SSH tras el arranque».
+- **Hook de código L3**: el Sidecar se suscribe a eventos y surte efecto por el mismo canal de intenciones; `log.onLine` se entrega por lotes.
+- **Hook de scripts L2**: reservado; condiciones de activación en §3.1.
 
-#### 首批示例插件
+#### Primeros plugins de ejemplo
 
-| 示例 | 形态 | 默认 | 演示的机制 |
+| Ejemplo | Forma | Por defecto | Mecanismos que demuestra |
 | :--- | :--- | :--- | :--- |
-| **剪贴板互通** `builtin.bridge.clipboard` | 内置 Go 扩展 | 开启 | 服务依赖（依赖 Guest Tools 传输服务）、运行中启停与完整拆除、按 VM 设置立即生效、宿主与客体的功能协商、隐私（内容不入日志） |
+| **Sincronización del portapapeles** `builtin.bridge.clipboard` | Extensión Go integrada | Activado | Dependencias entre servicios (depende del servicio de transporte de Guest Tools), activación/desactivación en caliente y desmontaje completo, ajustes por máquina virtual con efecto inmediato, negociación de funciones entre anfitrión y máquina virtual, privacidad (el contenido no entra en los registros) |
 
-**剪贴板互通**
+**Sincronización del portapapeles**
 
-- 拆分 Guest Tools：回环 HTTP 鉴权、客体代理、`REIMSTOOLS` 辅助盘与 VM 注册作为内置「Guest Tools 传输服务」，对外提供路由注册与客体功能协商；剪贴板、共享文件夹、盘符只读共享、防休眠与文本输入是其上的功能扩展，剪贴板第一个迁出。
-- 激活时向传输服务注册剪贴板路由并启动宿主剪贴板监视，停用时二者随作用域释放；客体代理从配置接口得知功能关闭后停止轮询，旧版代理请求已关闭的路由时得到明确的「功能关闭」应答并退避。
-- 设置：全局开关 + 按 VM 覆盖；方向（双向 / 仅宿主到客体 / 仅客体到宿主）；是否同步图片与大小上限；均立即生效。
-- `vm.card` 显示连接状态；排障包只记录次数与错误，不记录剪贴板内容。
+- División de Guest Tools: la autenticación HTTP en loopback, el agente invitado, el disco auxiliar `REIMSTOOLS` y el registro de la máquina virtual forman el «servicio de transporte de Guest Tools» integrado, que ofrece registro de rutas y negociación de funciones con la máquina virtual; el portapapeles, la carpeta compartida, el recurso compartido de solo lectura por letra de unidad, mantener despierto y la entrada de texto son extensiones de función sobre él, y el portapapeles es la primera en salir.
+- Al activarse registra la ruta del portapapeles en el servicio de transporte y arranca la supervisión del portapapeles del anfitrión; al desactivarse, ambas se liberan con el ámbito; el agente invitado, al saber por la interfaz de configuración que la función está apagada, deja de sondear, y las versiones antiguas del agente que pidan una ruta ya cerrada reciben una respuesta clara de «función desactivada» y retroceden.
+- Ajustes: interruptor global + sobrescritura por máquina virtual; dirección (bidireccional / solo del anfitrión a la máquina virtual / solo de la máquina virtual al anfitrión); si se sincronizan imágenes y el límite de tamaño; todo con efecto inmediato.
+- `vm.card` muestra el estado de la conexión; el paquete de diagnóstico solo registra conteos y errores, nunca el contenido del portapapeles.
 
-#### 其余内置扩展（由现有模块迁入）
+#### Resto de extensiones integradas (migradas desde módulos existentes)
 
-| 内置扩展 | 对应现有模块 | 使用的扩展点 |
+| Extensión integrada | Módulo existente correspondiente | Puntos de extensión que usa |
 | :--- | :--- | :--- |
-| `builtin.bridge.guest-tools` | `internal/guesttools`、`guesttools_flow.go` | 提供传输服务 + `vm.beforeStart`（注入桥接参数与环境变量）+ `vm.afterStart` + `vm.card`；共享文件夹、盘符共享、防休眠逐步拆为功能扩展 |
-| `builtin.input` | `host/ime_hook_windows.go` | 提供输入服务与 `inputFilters`；IME 桥成为其上的功能，停用时卸载钩子线程 |
-| `builtin.install-guide` | `internal/installguide`、`internal/app/install_guide.go` | 提供 `ui.install-guide` 服务 + `vm.afterStop` / `vm.deleted` 观察钩子；在虚拟机窗口悬浮展示安装与恢复引导，停用时立即关闭全部浮层并回退主界面恢复卡片 |
-| `builtin.core`（系统插件） | `driver/reims_adapter.go`、`vmstart.Prepare` 各步骤、`app.go` 冷重启监视 | `guestDrivers` + `themes` + `host.preflight` + 一个按序执行全部启动准备的 `vm.beforeStart`（离线辅助盘 → 恢复模式引导 → 引导语言 → WHPX 降级 → Win10 冷重启）+ `vm.afterStart` / `vm.afterStop`（冷重启监视）；设置 `whpx_fallback`、`win10_cold_reboot` |
+| `builtin.bridge.guest-tools` | `internal/guesttools`, `guesttools_flow.go` | Ofrece el servicio de transporte + `vm.beforeStart` (inyecta parámetros y variables de entorno del puente) + `vm.afterStart` + `vm.card`; la carpeta compartida, el recurso compartido por letra de unidad y mantener despierto se separan gradualmente como extensiones de función |
+| `builtin.input` | `host/ime_hook_windows.go` | Ofrece el servicio de entrada e `inputFilters`; el puente IME es una función sobre él, y al desactivarse se desinstala el hilo del hook |
+| `builtin.install-guide` | `internal/installguide`, `internal/app/install_guide.go` | Ofrece el servicio `ui.install-guide` + hooks de observación `vm.afterStop` / `vm.deleted`; muestra la guía de instalación y recuperación flotando sobre la ventana de la máquina virtual, y al desactivarse cierra de inmediato todas las capas flotantes y vuelve a la tarjeta de Recuperación de la interfaz principal |
+| `builtin.core` (plugin del sistema) | `driver/reims_adapter.go`, los pasos de `vmstart.Prepare`, la supervisión de reinicio en frío de `app.go` | `guestDrivers` + `themes` + `host.preflight` + un `vm.beforeStart` que ejecuta en orden toda la preparación de arranque (disco auxiliar sin conexión → arranque a Recuperación → idioma de arranque → degradación WHPX → reinicio en frío de Win10) + `vm.afterStart` / `vm.afterStop` (supervisión de reinicio en frío); ajustes `whpx_fallback`, `win10_cold_reboot` |
 
-### 5.5 与上游补丁队列的边界
+### 5.5 Frontera con la cola de parches de upstream
 
-| 类别 | 归属 | 原则 |
+| Categoría | Pertenece a | Principio |
 | :--- | :--- | :--- |
-| 引擎内部崩溃与 Hypervisor 层修复（WHPX 兼容、协程、构建锁文件等） | [运行时源码与补丁](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/patches/README.md)（编译期） | 外部插件无法等价替代，修复交由运行时仓库维护 |
-| 窗口内部消息循环拦截（如 SDL 窗口内字符消息） | `patches/`，宿主侧做部分补偿 | 跨进程拦截需 DLL 注入，杀软误报风险高，不做成插件 |
-| 宿主侧绕过、兜底补偿与宿客桥接 | 内置扩展（§5.4） | 运行时缺少对应补丁时平滑降级；依据运行时 `capabilities` 判断 |
+| Reparaciones internas del motor y de la capa Hypervisor (compatibilidad WHPX, corrutinas, archivos de bloqueo de compilación, etc.) | [Código fuente del runtime y parches](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/patches/README.md) (tiempo de compilación) | Un plugin externo no puede sustituirlas de forma equivalente; la reparación la mantiene el repositorio del runtime |
+| Intercepción del bucle de mensajes dentro de la ventana (como los mensajes de caracteres dentro de la ventana SDL) | `patches/`, con compensación parcial del lado del anfitrión | La intercepción entre procesos requiere inyección de DLL, con alto riesgo de falsos positivos de los antivirus; no se convierte en plugin |
+| Soluciones alternativas, compensaciones de respaldo y puentes anfitrión–máquina virtual del lado del anfitrión | Extensiones integradas (§5.4) | Degradación suave cuando al runtime le falta el parche correspondiente; se decide según las `capabilities` del runtime |
 
 ---
 
-## 6. 插件包与清单
+## 6. Paquete y manifiesto del plugin
 
-### 6.1 包格式与目录
+### 6.1 Formato del paquete y directorios
 
-- 插件包为 zip 归档，根目录含 `plugin.json`、`SHA256SUMS` 与可选签名（ed25519，签名覆盖 `SHA256SUMS`）。
+- El paquete del plugin es un archivo zip cuya raíz contiene `plugin.json`, `SHA256SUMS` y una firma opcional (ed25519, la firma cubre `SHA256SUMS`).
 
-| 路径（位于 `<DataRoot>/plugins/`） | 用途 |
+| Ruta (dentro de `<DataRoot>/plugins/`) | Uso |
 | :--- | :--- |
-| `state.json` | 启用状态、版本钉选、已批准权限快照、冲突偏好；写入用临时文件 + rename + `.bak`；**读取失败即报错，绝不视为空表** |
-| `pkgs/<id>/<version>/` | 解压后的只读包体，多版本并存，回滚即切换 |
-| `data/<id>/` | 插件私有可写目录，同时是 Sidecar 的工作目录 |
-| `logs/<id>.log` | 插件 stderr 与宿主审计记录，限额轮转 |
-| `index-cache.json` | 市场索引缓存（另有内嵌兜底副本） |
+| `state.json` | Estado de activación, fijación de versión, instantánea de permisos aprobados, preferencias ante conflictos; la escritura usa archivo temporal + rename + `.bak`; **si la lectura falla se informa del error, nunca se trata como tabla vacía** |
+| `pkgs/<id>/<version>/` | Cuerpo del paquete extraído, de solo lectura; varias versiones coexisten y la reversión es un cambio de puntero |
+| `data/<id>/` | Directorio privado escribible del plugin, que es también el directorio de trabajo del Sidecar |
+| `logs/<id>.log` | stderr del plugin y registro de auditoría del anfitrión, con rotación limitada |
+| `index-cache.json` | Caché del índice del mercado (además hay una copia de respaldo integrada) |
 
-### 6.2 清单字段（`plugin.json`）
+### 6.2 Campos del manifiesto (`plugin.json`)
 
-| 字段 | 说明 |
+| Campo | Descripción |
 | :--- | :--- |
-| `schema` | 清单格式版本 |
-| `id` / `version` | 反向域名 id；SemVer |
-| `name` / `description` | 多语种本地化文本（内置 `zh-CN` / `en-US` 及任意 BCP-47 扩展键），**无需执行插件代码即可读取** |
-| `l10n` | 可选的包内私有词表目录（如 `"locales"`），存放 `<locale>.json` 供插件自身 UI、iframe 面板与 Sidecar 使用；独立语言包可通过 `pluginOverrides` 在外部补充或覆盖任意第三方插件的清单字段与私有词条 |
-| `publisher` / `license` / `homepage` | 来源与许可，市场审核依据 |
-| `engines` | `reims-go` 版本范围与 `pluginApi` 范围，**下载前预检** |
-| `platforms` | 如 `windows-x64` |
-| `entry` | Sidecar 可执行文件、脚本文件、面板 HTML 根目录；层级由内容推导，不信任自报 |
-| `contributes` | 各扩展点贡献（§4.2） |
-| `requires` / `provides` | 服务与运行时依赖、提供的服务 |
-| `permissions` | Host API 能力（§7.1） |
-| `activation` | `onStartup` / `onVMEvent` / `onCommand` / `onPanel`，默认惰性激活 |
-| `settings` | JSON Schema；扩展标注 `x-secret`（不回显、不进日志）、`x-effect`（立即生效 / 下次启动生效）与 `x-scope`（`app` 全局 / `vm` 按虚拟机，后者渲染在 VM 设置对应分组） |
-| `defaultEnabled` | 安装或首次启动时的默认启用状态；仅内置扩展与随主程序附带的插件可为 `true` |
-| `provenance` | **运行时包必填**：上游仓库与 commit、补丁清单与哈希、源码包文件名 |
+| `schema` | Versión del formato del manifiesto |
+| `id` / `version` | Id en dominio inverso; SemVer |
+| `name` / `description` | Texto localizado en varios idiomas (integrados `zh-CN` / `en-US` y cualquier clave de extensión BCP-47), **legible sin ejecutar código del plugin** |
+| `l10n` | Directorio opcional de tablas de palabras privadas dentro del paquete (como `"locales"`), que guarda `<locale>.json` para la propia UI del plugin, los paneles iframe y el Sidecar; un paquete de idioma independiente puede, mediante `pluginOverrides`, complementar o sobrescribir desde fuera los campos del manifiesto y las entradas privadas de cualquier plugin de terceros |
+| `publisher` / `license` / `homepage` | Origen y licencia, base de la revisión del mercado |
+| `engines` | Rango de versiones de `reims-go` y rango de `pluginApi`, **comprobación previa antes de descargar** |
+| `platforms` | Como `windows-x64` |
+| `entry` | Ejecutable Sidecar, archivo de script, directorio raíz del HTML del panel; el nivel se deduce del contenido, no se confía en lo declarado |
+| `contributes` | Contribuciones a cada punto de extensión (§4.2) |
+| `requires` / `provides` | Dependencias de servicios y runtimes, servicios ofrecidos |
+| `permissions` | Capacidades de la Host API (§7.1) |
+| `activation` | `onStartup` / `onVMEvent` / `onCommand` / `onPanel`; activación perezosa por defecto |
+| `settings` | JSON Schema; extensiones anotadas `x-secret` (no se muestra ni entra en registros), `x-effect` (efecto inmediato / efecto en el próximo arranque) y `x-scope` (`app` global / `vm` por máquina virtual; este último se renderiza en el grupo correspondiente de los ajustes de la máquina virtual) |
+| `defaultEnabled` | Estado de activación por defecto al instalar o en el primer arranque; solo las extensiones integradas y los plugins que acompañan al programa principal pueden tener `true` |
+| `provenance` | **Obligatorio en paquetes de runtime**: repositorio upstream y commit, lista de parches y hashes, nombre del archivo del paquete de código fuente |
 
 ---
 
-## 7. 权限、信任与安全边界
+## 7. Permisos, confianza y límites de seguridad
 
-### 7.1 权限分级
+### 7.1 Niveles de permiso
 
-| 等级 | 权限 | 审批 |
+| Nivel | Permisos | Aprobación |
 | :--- | :--- | :--- |
-| **低** | `vm:read`（通用模型，不含敏感字段）、`ui:notify`、`task:progress`、`fs:plugin_data`、`log:read` | 启用时展示说明 |
-| **中** | `vm:intent`、`runtime:source`、`net:<origin>`（经宿主代理发出）、`ui:slot`、`input:filter`（声明输入过滤规则） | 首次启用逐项确认 |
-| **高** | `driver:vm`、`runtime:provider`、`process:spawn`、`vm:control`、`qmp:write`、`fs:vm_dir`、`fs:shared`、`host:clipboard`、`ui:script` | 强提示（展示可执行文件或脚本路径、SHA-256、发布者、许可证）并显式勾选；升级新增高危权限时暂停并要求重新批准 |
-| **不存在** | 敏感字段读取、UAC 提权、重启 Windows、直写 `vm.toml` | 插件只能请求宿主发起人工确认流程 |
+| **Bajo** | `vm:read` (modelo genérico, sin campos sensibles), `ui:notify`, `task:progress`, `fs:plugin_data`, `log:read` | Al activar se muestra la descripción |
+| **Medio** | `vm:intent`, `runtime:source`, `net:<origin>` (emitido a través del proxy del anfitrión), `ui:slot`, `input:filter` (declara reglas de filtrado de entrada) | Confirmación elemento a elemento en la primera activación |
+| **Alto** | `driver:vm`, `runtime:provider`, `process:spawn`, `vm:control`, `qmp:write`, `fs:vm_dir`, `fs:shared`, `host:clipboard`, `ui:script` | Aviso fuerte (muestra la ruta del ejecutable o script, SHA-256, editor, licencia) y casilla explícita; al actualizar, si aparecen permisos peligrosos nuevos se pausa y se exige reaprobación |
+| **Inexistente** | Lectura de campos sensibles, elevación UAC, reiniciar Windows, escritura directa de `vm.toml` | El plugin solo puede pedir al anfitrión que inicie el flujo de confirmación humana |
 
-### 7.2 如实声明的信任边界
+### 7.2 Límites de confianza declarados con veracidad
 
-- L1、L2、L4 的权限由宿主强制。**L3 是原生代码，OS 层面无法约束**，权限只约束其对 Host API 的访问；安装与启用 L3 插件时明确告知「此插件能以你的账户身份执行任意操作」。
-- 信任等级：`official`、`verified`、`community`、`dev`（本地链接，需开启开发者模式）。`official` / `verified` 有两个来源：一是包内 ed25519 签名与内置密钥匹配；二是包从项目自有市场索引安装，该索引在本次会话经 HTTPS 从内置地址拉取（非过期缓存），且包的 SHA-256 与索引条目一致，此时沿用索引标注的等级。经 `REIMS_GO_PLUGIN_MARKET_URL` 指向的第三方索引不能担保信任，其条目在市场中一律显示为 `community`。其余情况为 `community`（仅哈希）。
-- 信任等级只用于标识来源，不豁免任何检查：所有安装包（含 `official`）都走同一套静态安全扫描、高危权限审批与 L3 可执行文件哈希确认；只有内置与随主程序附带的插件预先批准。
-- 以 AppContainer 或低完整性级别运行 Sidecar 作为后续增强项评估。
+- Los permisos de L1, L2 y L4 los impone el anfitrión. **L3 es código nativo, sin restricción posible a nivel del sistema operativo**; los permisos solo limitan su acceso a la Host API; al instalar y activar un plugin L3 se informa claramente de que «este plugin puede ejecutar cualquier operación con la identidad de tu cuenta».
+- Niveles de confianza: `official`, `verified`, `community`, `dev` (enlace local, requiere activar el modo de desarrollador). `official` / `verified` tienen dos orígenes: uno, que la firma ed25519 del paquete coincida con la clave integrada; otro, que el paquete se haya instalado desde el índice del mercado propio del proyecto, obtenido en esta sesión por HTTPS desde la dirección integrada (no una caché caducada), y que el SHA-256 del paquete coincida con la entrada del índice, en cuyo caso se hereda el nivel marcado en el índice. Un índice de terceros al que apunte `REIMS_GO_PLUGIN_MARKET_URL` no puede garantizar confianza, y sus entradas se muestran siempre como `community` en el mercado. En el resto de casos es `community` (solo hash).
+- El nivel de confianza solo sirve para identificar el origen y no exime de ninguna comprobación: todos los paquetes instalados (incluidos los `official`) pasan por el mismo análisis estático de seguridad, la aprobación de permisos peligrosos y la confirmación del hash del ejecutable L3; solo los plugins integrados y los que acompañan al programa principal están preaprobados.
+- Ejecutar el Sidecar con AppContainer o nivel de integridad bajo se evaluará como mejora posterior.
 
-### 7.3 UI 与本地接口安全
+### 7.3 Seguridad de la UI y de las interfaces locales
 
-- 插件资源经 Wails AssetServer 的独立路由提供，路径带每次运行随机生成的令牌，校验目录穿越，附 `X-Content-Type-Options: nosniff` 与 CSP；SVG 一律禁脚本。
-- iframe 面板（后置）：`sandbox="allow-scripts"`、`connect-src 'none'`；bridge 只应答来源窗口为自身 iframe 的消息，所有读取在 Go 侧按 `permissions` 二次校验并限流；主题令牌经 bridge 下发。
-- 宿主本地 HTTP 接口（如 Guest Tools）拒绝 `Origin: null`、跨站请求与 `Sec-Fetch-Dest: iframe` 请求，防止被沙箱 iframe 或外部网页借道调用。
+- Los recursos del plugin se sirven por una ruta independiente del AssetServer de Wails, con un token generado aleatoriamente en cada ejecución en la ruta, validación contra el recorrido de directorios, y cabeceras `X-Content-Type-Options: nosniff` y CSP; en SVG se prohíben siempre los scripts.
+- Paneles iframe (posteriores): `sandbox="allow-scripts"`, `connect-src 'none'`; el bridge solo responde a mensajes cuya ventana de origen sea su propio iframe, y toda lectura se vuelve a validar en el lado Go según `permissions` y se limita en frecuencia; los tokens de tema se entregan por el bridge.
+- Las interfaces HTTP locales del anfitrión (como Guest Tools) rechazan `Origin: null`, las peticiones entre sitios y las peticiones con `Sec-Fetch-Dest: iframe`, para evitar que un iframe en sandbox o una página web externa las invoquen por la puerta de atrás.
 
 ---
 
-## 8. 进程监管与通信协议
+## 8. Supervisión de procesos y protocolo de comunicación
 
-- **协议**：stdin/stdout 双向 JSON-RPC 2.0，采用 `Content-Length` 分帧（LSP 风格）；握手交换 `pluginApi` 版本、能力、当前生效语种（`locale` / `fallbackChain`）及合并后的插件私有词表（`l10nBundle`），运行期切换界面语言时向已运行 Sidecar 广播 `plugin/localeChanged` 通知（不唤醒休眠进程）；stdout 只走协议帧，日志一律走 stderr 并由宿主采集。截图、磁盘镜像等大对象不进 JSON，经插件数据目录内的文件路径传递。
-- **进程模型**：每个 L3 插件独立进程；全部放入设置 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 的 Job Object，宿主退出或崩溃时进程树一并回收；L2 脚本宿主额外设置进程内存与 CPU 时间上限。
-- **健壮性**：单写协程 + 有界队列提供背压；所有请求可取消；回收依据进程句柄而非管道 EOF；子进程不继承协议管道，工作目录固定为 `data/<id>/`；崩溃后指数退避重启，连续失败熔断为 `failed`；升级与配置变更采用「先起新进程、旧进程处理完在途请求再退出」。
-- **惰性与回收**：按 `activation` 惰性拉起；空闲超时回收；托盘常驻模式下只保留有活动 VM 或后台服务的 Sidecar。
-- **GUI / CLI**：插件宿主位于核心包。需要常驻进程的能力（Sidecar、后台服务）由界面进程托管，与 Guest Tools 一致；CLI 经现有单实例交接走界面进程，`--data-root` 直连模式按需临时拉起所需 Sidecar，命令结束即回收。
+- **Protocolo**: JSON-RPC 2.0 bidireccional por stdin/stdout, con tramas `Content-Length` (estilo LSP); el saludo intercambia la versión de `pluginApi`, las capacidades, el idioma vigente actual (`locale` / `fallbackChain`) y la tabla de palabras privadas del plugin ya fusionada (`l10nBundle`), y al cambiar el idioma de la interfaz en tiempo de ejecución se difunde a los Sidecar en marcha la notificación `plugin/localeChanged` (sin despertar procesos dormidos); stdout solo lleva tramas del protocolo y los registros van siempre por stderr, recopilados por el anfitrión. Los objetos grandes como capturas de pantalla o imágenes de disco no entran en JSON; se pasan por rutas de archivo dentro del directorio de datos del plugin.
+- **Modelo de procesos**: cada plugin L3 tiene su propio proceso; todos se colocan en un Job Object con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, de modo que al salir o fallar el anfitrión se retira todo el árbol de procesos; el anfitrión de scripts L2 fija además límites de memoria y de tiempo de CPU por proceso.
+- **Robustez**: una única corrutina de escritura + cola acotada proporcionan contrapresión; todas las solicitudes son cancelables; la retirada se basa en el identificador del proceso y no en el EOF de la tubería; los subprocesos no heredan las tuberías del protocolo y su directorio de trabajo es fijo, `data/<id>/`; tras un fallo se reinicia con retroceso exponencial y los fallos continuos cortan el circuito a `failed`; las actualizaciones y los cambios de configuración usan «primero arranca el proceso nuevo y el antiguo sale tras terminar las solicitudes en curso».
+- **Pereza y retirada**: arranque perezoso según `activation`; retirada por tiempo de inactividad; en modo residente en bandeja solo se conservan los Sidecar con máquinas virtuales activas o servicios en segundo plano.
+- **GUI / CLI**: el anfitrión de plugins vive en el paquete principal. Las capacidades que necesitan procesos residentes (Sidecar, servicios en segundo plano) las gestiona el proceso de la interfaz, igual que Guest Tools; la CLI pasa por el proceso de la interfaz mediante la entrega de instancia única existente, y el modo de conexión directa `--data-root` arranca temporalmente los Sidecar necesarios y los retira al terminar el comando.
 
-### 8.1 资源预算（零外部插件零开销）
+### 8.1 Presupuesto de recursos (cero plugins externos, cero coste)
 
-未安装任何外部插件时，插件系统不得明显增加占用。以引入插件系统前的版本为基线，在同一宿主上对比：
+Sin ningún plugin externo instalado, el sistema de plugins no debe aumentar el consumo de forma apreciable. Tomando como base la versión anterior a la introducción del sistema de plugins y comparando en el mismo anfitrión:
 
-| 指标 | 预算 |
+| Indicador | Presupuesto |
 | :--- | :--- |
-| 常驻内存（空闲、托盘常驻） | 增加 ≤ 3 MB |
-| 冷启动到主窗口可交互 | 增加 ≤ 20 ms |
-| 常驻进程、后台轮询与全局输入钩子 | 不新增 |
-| `reims-go.exe` 体积 | 增加 ≤ 1.5 MB |
-| 前端主包 | 插件管理页与 Schema 表单渲染器按需加载，不计入主包 |
-| VM 启动前的 `reims-ctl set` 调用 | 不多于改造前（意图合并后至多一次） |
+| Memoria residente (en reposo, residente en bandeja) | Aumento ≤ 3 MB |
+| Arranque en frío hasta que la ventana principal es interactiva | Aumento ≤ 20 ms |
+| Procesos residentes, sondeo en segundo plano y hooks globales de entrada | Ninguno nuevo |
+| Tamaño de `reims-go.exe` | Aumento ≤ 1.5 MB |
+| Paquete principal del frontend | La página de gestión de plugins y el renderizador de formularios Schema se cargan bajo demanda y no cuentan en el paquete principal |
+| Llamadas a `reims-ctl set` antes de arrancar la máquina virtual | No más que antes de la reforma (tras fusionar las intenciones, como máximo una) |
 
-保障预算的实现纪律：
+Disciplina de implementación para garantizar el presupuesto:
 
-- 事件只在有订阅者时分发，无订阅者时不构造事件对象（尤其是 `log.onLine`）。
-- 不引入状态轮询：Reconcile 只由安装、启停、设置变更触发；文件监视仅在开发者模式的本地链接上启用。
-- 不预热：Sidecar、脚本宿主、iframe 面板与市场索引均在首次使用时创建或拉取。
-- 只使用内置主题时不注入额外样式，UI SDK 仅在启用交互主题时加载。
-- 体积较大的依赖（如嵌入式 JS 引擎）不默认编入主程序，引入前单独评估体积代价。
-
----
-
-## 9. 分发、更新与恢复
-
-- **安装来源**：本地包导入（首批）、市场索引（后续）、开发者模式本地目录链接。
-- **随主程序附带的插件**：需要时可以标准插件包形式嵌入 `reims-go.exe`，信任等级为 `official`，版本跟随主程序；可启用/停用，不可卸载。
-- **事务安装与静态准入门禁**：下载到 `tmp` → 校验 `SHA256SUMS` 与签名 → 核对包内 `id` / `version` 与预期一致（防偷换）→ 兼容预检 → 静态安全门禁（拦截 L1/L4 夹带可执行/系统脚本、L3 未声明二进制、SVG 主动脚本、`ui:script` 宿主逃逸或未声明联网、市场红线）→ 原子 rename 到 `pkgs/<id>/<version>` → 提交 `state.json`。任一步失败都不改变现状。对 L3 原生程序不声称“代码扫描安全”，仅核对清单完整性与 SHA-256 并向用户如实展示完整当前 Windows 账户权限说明。
-- **市场索引与软撤回**：独立仓库发布轻量静态 `index.json`（二进制包托管在 GitHub Releases，复用运行时下载与代理逻辑；可通过 `REIMS_GO_PLUGIN_MARKET_URL` 配置镜像或 `off` 强制离线），含版本、`engines`、`platforms`、下载地址、SHA-256、签名者与软撤回列表（`withdrawn`，阻止新装并对存量用户展示替代建议）；首次打开市场或执行市场 CLI 命令时惰性拉取；唯一例外是首次启动设置页：系统语言不被内置 zh-CN / en-US 覆盖时，按系统语言查一次索引，若有匹配的语言包，就在设置页提供「同时安装」选项（默认勾选，选好数据目录后安装并启用）。索引条目可用 `locales` 显式声明语言包提供的语言，未声明时按标签与名称译文推断。使用内存 + `<DataRoot>/plugins/index-cache.json` 双层缓存与主程序内嵌兜底副本，网络失败不覆写有效缓存。
-- **更新与回滚**：新旧版本并存、切换指针，保留最近若干版本；插件同样区分 `alpha` / `stable` 通道，默认只取 `stable`。
-- **安全模式**：`reims-go --safe-mode` 跳过全部第三方插件，界面顶部显示横幅与插件管理入口；以启动哨兵文件检测上次插件初始化阶段异常退出，下次启动询问是否进入安全模式。
-- **市场红线**：拒收含 Apple 专有文件、SMBIOS 真值或闭源固件的包；运行时包必须附源码与许可证。
+- Los eventos solo se distribuyen cuando hay suscriptores; sin suscriptores no se construyen objetos de evento (en especial `log.onLine`).
+- No se introduce sondeo de estado: Reconcile solo lo disparan la instalación, la activación/desactivación y los cambios de ajustes; la vigilancia de archivos solo se activa en los enlaces locales del modo de desarrollador.
+- Sin precalentamiento: los Sidecar, el anfitrión de scripts, los paneles iframe y el índice del mercado se crean o se obtienen en el primer uso.
+- Con solo el tema integrado no se inyectan estilos adicionales, y el SDK de UI solo se carga al activar un tema interactivo.
+- Las dependencias voluminosas (como un motor JS integrado) no se compilan por defecto en el programa principal; antes de introducirlas se evalúa aparte su coste en tamaño.
 
 ---
 
-## 10. GUI 与 CLI 接入
+## 9. Distribución, actualizaciones y recuperación
 
-| 入口 | 内容 |
+- **Orígenes de instalación**: importación de paquetes locales (primera tanda), índice del mercado (posterior), enlace a directorio local en modo de desarrollador.
+- **Plugins que acompañan al programa principal**: cuando hace falta, pueden integrarse en `reims-go.exe` como paquetes de plugin estándar, con nivel de confianza `official` y versión siguiendo al programa principal; se pueden activar/desactivar, pero no desinstalar.
+- **Instalación transaccional y puerta estática de admisión**: descarga a `tmp` → validación de `SHA256SUMS` y de la firma → comprobación de que el `id` / `version` dentro del paquete coinciden con lo esperado (contra sustituciones) → comprobación previa de compatibilidad → puerta estática de seguridad (intercepta ejecutables o scripts del sistema camuflados en L1/L4, binarios no declarados en L3, scripts activos en SVG, escapes del anfitrión con `ui:script` o red no declarada, y las líneas rojas del mercado) → rename atómico a `pkgs/<id>/<version>` → confirmación de `state.json`. Si cualquier paso falla, el estado actual no cambia. Para los programas nativos L3 no se afirma «código analizado y seguro»; solo se comprueba la integridad del manifiesto y el SHA-256, y se muestra al usuario con veracidad la descripción completa de los permisos de la cuenta de Windows actual.
+- **Índice del mercado y retirada suave**: un repositorio independiente publica un `index.json` estático ligero (los paquetes binarios se alojan en GitHub Releases, reutilizando la lógica de descarga y proxy del runtime; se puede configurar un espejo o `off` para forzar el modo sin conexión mediante `REIMS_GO_PLUGIN_MARKET_URL`), que incluye versión, `engines`, `platforms`, dirección de descarga, SHA-256, firmante y la lista de retirada suave (`withdrawn`, que bloquea instalaciones nuevas y muestra alternativas sugeridas a los usuarios existentes); se obtiene de forma perezosa la primera vez que se abre el mercado o se ejecuta un comando CLI del mercado; la única excepción es la página de ajustes del primer arranque: cuando el idioma del sistema no lo cubren los integrados zh-CN / en-US, se consulta una vez el índice según el idioma del sistema, y si hay un paquete de idioma coincidente, la página de ajustes ofrece la opción «instalar también» (marcada por defecto; tras elegir el directorio de datos se instala y se activa). Las entradas del índice pueden declarar explícitamente con `locales` los idiomas que ofrece un paquete de idioma; si no se declara, se deduce por la etiqueta y las traducciones del nombre. Se usa una caché doble en memoria + `<DataRoot>/plugins/index-cache.json` y una copia de respaldo integrada en el programa principal; un fallo de red no sobrescribe una caché válida.
+- **Actualizaciones y reversión**: las versiones nueva y antigua coexisten y se cambia el puntero, conservando las últimas versiones; los plugins también distinguen los canales `alpha` / `stable`, y por defecto solo se toma `stable`.
+- **Modo seguro**: `reims-go --safe-mode` salta todos los plugins de terceros, y la parte superior de la interfaz muestra una banda y la entrada a la gestión de plugins; un archivo centinela de arranque detecta si la fase de inicialización de plugins terminó de forma anómala la vez anterior, y en el siguiente arranque pregunta si se entra en modo seguro.
+- **Líneas rojas del mercado**: se rechazan los paquetes con archivos propietarios de Apple, valores reales de SMBIOS o firmware de código cerrado; los paquetes de runtime deben incluir código fuente y licencia.
+
+---
+
+## 10. Integración en GUI y CLI
+
+| Entrada | Contenido |
 | :--- | :--- |
-| CLI | `reims-go plugin list / search / install <zip\|id> / update [id] / pack <dir> / link <dir> / enable [--approve-high-risk] / disable / remove [--purge] / info / doctor [--json] [dir\|zip\|id] / locale <init\|check> / run <id> <command>`；`vm create --driver <id>` |
-| 应用设置 → 插件 | 提供「已安装 / 插件市场」双视图（市场索引惰性加载）：核心置顶、显示「始终启用」且无开关；其余显示来源与信任标签、权限摘要、安全扫描报告入口、启用开关、故障状态与日志入口；本地包导入前先展示三段式静态安全报告并执行硬门禁拦截 |
-| 插件设置页 | 由 `settings` Schema 渲染，复用现有设置控件，标注生效时机 |
-| VM 页面 | 按能力位显隐操作；`vm.toolbar` 菜单项支持 `when` 条件；`vm.card` 展示驱动或插件提供的键值信息 |
-| 创建向导 | 先选驱动，再按驱动 `CreateSchema` 渲染专属表单 |
+| CLI | `reims-go plugin list / search / install <zip\|id> / update [id] / pack <dir> / link <dir> / enable [--approve-high-risk] / disable / remove [--purge] / info / doctor [--json] [dir\|zip\|id] / locale <init\|check> / run <id> <command>`; `vm create --driver <id>` |
+| Ajustes de la aplicación → Plugins | Ofrece la vista doble «instalados / mercado de plugins» (el índice del mercado se carga de forma perezosa): el núcleo fijado arriba, muestra «siempre activo» y sin interruptor; el resto muestra el origen y la etiqueta de confianza, el resumen de permisos, la entrada al informe de análisis de seguridad, el interruptor de activación, el estado de fallo y la entrada a los registros; antes de importar un paquete local se muestra primero el informe estático de seguridad en tres partes y se ejecuta la interceptación de puerta estricta |
+| Página de ajustes del plugin | Renderizada desde el Schema de `settings`, reutilizando los controles de ajustes existentes, con indicación de cuándo surte efecto |
+| Página de la máquina virtual | Muestra u oculta acciones según los bits de capacidad; los elementos de menú de `vm.toolbar` admiten condiciones `when`; `vm.card` muestra la información clave-valor que ofrecen el controlador o el plugin |
+| Asistente de creación | Primero se elige el controlador y luego se renderiza el formulario propio según el `CreateSchema` del controlador |
 
-所有插件文案遵守 [`design-guidelines.md`](design-guidelines.md) §7，插件贡献的按钮与菜单不得占用页头主操作位。
-
----
-
-## 11. 技术难点
-
-1. **驱动抽象重构**：VM 详情模型与前端（VM 页、设置面板、托盘、CLI）深度耦合 macOS / reims 字段，需在不回归现有功能的前提下拆出通用模型与能力位，是工作量最大的一步。
-2. **意图合并与参数归属**：多插件意图的冲突仲裁、账本与 `reims-ctl set` 的一致性、OpenCore 重建后重放（如客体语言）的时序。
-3. **运行时契约脆弱**：`reims-ctl show` 目前为文本解析，第三方运行时若改变输出即破坏驱动；需以 `runtime_api` 严格版本化，并推动上游提供结构化输出。
-4. **Windows 进程管理**：Job Object 与 VM 进程归属分离、孤儿进程、未签名 Sidecar 被杀软或 SmartScreen 拦截、非 ASCII 用户名路径。
-5. **原生插件安全**：L3 无法沙箱化，只能依靠签名、审核、信任分级与透明告知。
-6. **UI 一致性与自由度**：严格设计规范下以声明式贡献为主，iframe 面板需同步主题令牌、DPI、焦点与快捷键。
-7. **UI 契约维护**：部件类名、状态属性与令牌成为公共 API 后，前端重构须连同 `uiApi` 版本与契约检查一起演进；交互主题脚本在主窗口内运行，只能靠信任分级与 SDK 约束，无法物理隔离。
-8. **全局输入钩子**：低级鼠标钩子影响整个系统的输入延迟，回调必须极短且按需安装；SDL 捕获模式下的行为与杀软启发式误报需真机验证。
-9. **公共 API 稳定性**：v0.x 核心演进快，首批扩展点必须克制并版本化，保持对上一 `pluginApi` 主版本的兼容窗口。
-10. **Linux 客体图形与集成**：Windows 上缺少与 `reims-vgpu` 等价的 Linux 加速路径，cloud-init 与客体代理需要额外工程。
-11. **合规**：第三方运行时的源码义务、插件许可证声明、插件排障内容的强制脱敏。
-12. **资源占用**：惰性激活、空闲回收与面板释放，守住 §8.1 的资源预算与现有内存约束。
+Todos los textos de los plugins cumplen [`design-guidelines.md`](design-guidelines.md) §7, y los botones y menús aportados por plugins no pueden ocupar la posición de acción principal de la cabecera.
 
 ---
 
-## 12. 分阶段演进与验收标准
+## 11. Dificultades técnicas
+
+1. **Refactorización de la abstracción del controlador**: el modelo de detalle de la máquina virtual y el frontend (página de la máquina virtual, panel de ajustes, bandeja, CLI) están profundamente acoplados a los campos de macOS / reims; hay que separar el modelo genérico y los bits de capacidad sin regresiones en las funciones existentes, y es el paso de mayor volumen de trabajo.
+2. **Fusión de intenciones y atribución de parámetros**: el arbitraje de conflictos entre las intenciones de varios plugins, la coherencia entre el libro y `reims-ctl set`, y la temporización de la repetición tras reconstruir OpenCore (como el idioma de la máquina virtual).
+3. **Contrato de runtime frágil**: `reims-ctl show` hoy se analiza como texto, y si un runtime de terceros cambia la salida, el controlador se rompe; hay que versionar estrictamente con `runtime_api` e impulsar que upstream ofrezca salida estructurada.
+4. **Gestión de procesos en Windows**: la separación entre Job Object y la propiedad del proceso de la máquina virtual, los procesos huérfanos, los Sidecar sin firmar interceptados por antivirus o SmartScreen, y las rutas con nombres de usuario no ASCII.
+5. **Seguridad de los plugins nativos**: L3 no se puede poner en sandbox; solo se puede recurrir a la firma, la revisión, los niveles de confianza y la información transparente.
+6. **Coherencia y libertad de la UI**: bajo unas normas de diseño estrictas predominan las contribuciones declarativas, y los paneles iframe deben sincronizar tokens de tema, DPI, foco y atajos de teclado.
+7. **Mantenimiento del contrato de UI**: una vez que los nombres de clase de los componentes, los atributos de estado y los tokens se convierten en API pública, la refactorización del frontend debe evolucionar junto con la versión de `uiApi` y la comprobación del contrato; los scripts de temas interactivos se ejecutan dentro de la ventana principal y solo se pueden restringir con niveles de confianza y el SDK, sin aislamiento físico posible.
+8. **Hook global de entrada**: un hook de ratón de bajo nivel afecta a la latencia de entrada de todo el sistema; la devolución de llamada debe ser muy breve e instalarse bajo demanda; el comportamiento en el modo de captura de SDL y los falsos positivos heurísticos de los antivirus necesitan verificación en hardware real.
+9. **Estabilidad de la API pública**: el núcleo v0.x evoluciona rápido; los primeros puntos de extensión deben ser contenidos y estar versionados, manteniendo la ventana de compatibilidad con la versión mayor anterior de `pluginApi`.
+10. **Gráficos e integración del invitado Linux**: en Windows falta una ruta de aceleración para Linux equivalente a `reims-vgpu`, y cloud-init y el agente invitado requieren trabajo adicional.
+11. **Cumplimiento**: las obligaciones de código fuente de los runtimes de terceros, la declaración de licencias de los plugins y la desensibilización obligatoria del contenido de diagnóstico de los plugins.
+12. **Consumo de recursos**: activación perezosa, retirada por inactividad y liberación de paneles, para respetar el presupuesto de recursos de §8.1 y las restricciones de memoria existentes.
+
+---
+
+## 12. Evolución por fases y criterios de aceptación
 
 ```mermaid
 flowchart LR
-    P0["Phase 0\n内部抽象\n(不对外)"] --> P1["Phase 1\n插件底座 + L1\n(主题/模板/运行时源/规则 Hook)"]
-    P1 --> P2["Phase 2\n运行时种类"]
+    P0["Phase 0\nAbstracción interna\n(no pública)"] --> P1["Phase 1\nBase de plugins + L1\n(temas/plantillas/fuentes de runtime/hooks de reglas)"]
+    P1 --> P2["Phase 2\nTipos de runtime"]
     P1 --> P3["Phase 3\nL3 Sidecar + Host API"]
-    P3 --> P4["Phase 4\n官方 Linux 驱动"]
-    P3 --> P5["Phase 5\n生态：签名/市场/iframe/L2"]
+    P3 --> P4["Phase 4\nControlador Linux oficial"]
+    P3 --> P5["Phase 5\nEcosistema: firmas/mercado/iframe/L2"]
 ```
 
-| 阶段 | 范围 | 验收标准 |
+| Fase | Alcance | Criterios de aceptación |
 | :--- | :--- | :--- |
-| **Phase 0** | 注册表与可逆作用域；驱动抽象（reims 为内置驱动）；启动准备与宿客桥接迁为内置扩展；Guest Tools 拆出传输服务与**剪贴板互通示例**；输入服务（IME 键盘钩子迁入）；参数归属账本；UI 契约 v1（令牌单一来源、部件类名、状态属性） | `go test ./...` 与前端构建通过；存量 VM 零迁移、行为零回归；剪贴板互通可在 VM 运行中开关且关闭后零残留（无残留路由与剪贴板监视）；可选内置扩展同样可独立停用且零残留，核心始终启用；满足 §8.1 资源预算 |
-| **Phase 1** | 插件包与清单、事务安装、`state.json`、安全模式；插件管理页与 `reims-go plugin`；`inputFilters`；令牌主题与样式主题接口；图标、VM 模板、运行时源、规则 Hook | 以不发布的测试主题与示例声明式插件验证配色方案、字体、部件样式、状态装饰与启停零残留；损坏包与不兼容包在落盘前被拒绝；仍满足 §8.1 资源预算 |
-| **Phase 2** | 运行时种类注册表、`runtime_api` 与 `capabilities`、来源展示 | 第二种运行时与官方运行时并存切换；不兼容组合被拦截并给出提示 |
-| **Phase 3** | JSON-RPC 协议 v1、进程监管、反向 Host API、权限审批、代码 Hook、插件命令、排障采集、轻量 Go SDK | 死循环或崩溃的示例 Sidecar 不影响主窗口与运行中 VM；退出或禁用后无孤儿进程 |
-| **Phase 4** | 独立仓库的官方 Linux 驱动 | 不修改主程序源码，经 GUI 与 CLI 完成 Linux VM 创建、WHPX 启动、绑核、截屏、SSH 与快照；真机验证 |
-| **Phase 5** | 签名体系与市场索引、iframe 面板、交互主题 UI SDK、按需引入 L2 脚本宿主 | 第三方插件经审核上架；iframe 面板无法越权读取或联网；参照 dsh-claude-style 的功能清单逐项确认可由三档主题能力承载或列出缺口 |
+| **Phase 0** | Registro y ámbitos reversibles; abstracción del controlador (reims como controlador integrado); la preparación de arranque y el puente anfitrión–máquina virtual migran a extensiones integradas; de Guest Tools se separan el servicio de transporte y el **ejemplo de sincronización del portapapeles**; servicio de entrada (el hook de teclado IME migra a él); libro de atribución de parámetros; contrato de UI v1 (fuente única de tokens, nombres de clase de componentes, atributos de estado) | `go test ./...` y la compilación del frontend pasan; las máquinas virtuales existentes no necesitan migración y el comportamiento no sufre regresiones; la sincronización del portapapeles se puede activar/desactivar con la máquina virtual en marcha y al apagarse no deja residuos (sin rutas ni supervisión del portapapeles residuales); las demás extensiones integradas opcionales también se pueden desactivar de forma independiente sin residuos, y el núcleo está siempre activo; se cumple el presupuesto de recursos de §8.1 |
+| **Phase 1** | Paquetes y manifiestos de plugins, instalación transaccional, `state.json`, modo seguro; página de gestión de plugins y `reims-go plugin`; `inputFilters`; interfaces de tema de tokens y tema de estilos; iconos, plantillas de máquina virtual, fuentes de runtime, Hook de reglas | Con temas de prueba no publicados y plugins declarativos de ejemplo se verifican los esquemas de color, las fuentes, los estilos de componentes, la decoración por estado y la activación/desactivación sin residuos; los paquetes dañados e incompatibles se rechazan antes de escribirse en disco; se sigue cumpliendo el presupuesto de recursos de §8.1 |
+| **Phase 2** | Registro de tipos de runtime, `runtime_api` y `capabilities`, presentación del origen | Un segundo runtime coexiste y se alterna con el runtime oficial; las combinaciones incompatibles se interceptan con un aviso |
+| **Phase 3** | Protocolo JSON-RPC v1, supervisión de procesos, Host API inversa, aprobación de permisos, Hook de código, comandos de plugins, recopilación de diagnóstico, SDK ligero en Go | Un Sidecar de ejemplo en bucle infinito o que se cierra no afecta a la ventana principal ni a las máquinas virtuales en marcha; al salir o desactivarse no quedan procesos huérfanos |
+| **Phase 4** | Controlador oficial de Linux en un repositorio independiente | Sin modificar el código fuente del programa principal, completar por GUI y CLI la creación de una máquina virtual Linux, el arranque con WHPX, la afinidad de núcleos, la captura de pantalla, SSH y las instantáneas; verificación en hardware real |
+| **Phase 5** | Sistema de firmas e índice del mercado, paneles iframe, SDK de UI para temas interactivos, introducción bajo demanda del anfitrión de scripts L2 | Los plugins de terceros se publican tras revisión; los paneles iframe no pueden leer sin permiso ni conectarse a la red; se confirma elemento a elemento, contra la lista de funciones de dsh-claude-style, qué pueden cubrir los tres niveles de capacidad de tema o se enumeran las carencias |
 
 ---
 
-## 13. 待决事项
+## 13. Asuntos por decidir
 
-1. **L2 脚本宿主是否需要**：仅当出现 L1 规则无法表达、又不适合要求作者交付原生 exe 的真实需求时引入；届时在纯 Go JS 引擎与 WASM 之间选型。
-2. **市场形态与审核责任**：首批仅本地包导入；社区索引的维护者、审核流程与签名密钥托管方式待定。
-3. **Sidecar 原生沙箱**：AppContainer / 低完整性级别的兼容性与维护成本待评估。
-4. **上游结构化输出**：是否向上游提议 `reims-ctl show --json`，以及非 macOS 客体支持的计划，需核对上游实际进展（待验证）。
+1. **Si hace falta el anfitrión de scripts L2**: solo se introduce cuando aparezca una necesidad real que las reglas L1 no puedan expresar y para la que no convenga exigir al autor un exe nativo; entonces se elegirá entre un motor JS puro en Go y WASM.
+2. **Forma del mercado y responsabilidad de revisión**: la primera tanda es solo importación de paquetes locales; quedan por definir el mantenedor del índice comunitario, el flujo de revisión y la custodia de las claves de firma.
+3. **Sandbox nativo para Sidecar**: quedan por evaluar la compatibilidad y el coste de mantenimiento de AppContainer / nivel de integridad bajo.
+4. **Salida estructurada de upstream**: si se propone a upstream `reims-ctl show --json`, y los planes de soporte de invitados que no son macOS, hay que contrastarlos con el progreso real de upstream (por verificar).

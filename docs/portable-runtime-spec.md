@@ -1,30 +1,30 @@
-# 便携运行时规范（Portable Runtime Spec）
+# Especificación del runtime portátil (Portable Runtime Spec)
 
-> 本文定义 Reims-Go Windows x86-64 便携运行时的打包结构、目录隔离、CI 自动构建、`alpha` → `stable` 发布通道以及开源合规义务。
-
----
-
-## 1. 自包含前提与上游耦合
-
-`reims-vgpu` 的 Windows 运行时在二进制层面可以脱离 MSYS2、Rust 工具链与源码树独立运行：
-
-- **内嵌引导与驱动资源**：`reims-ctl.exe` 编译时已内嵌 `ReimsGraphics.rom` 与 Guest Kexts，运行时按内容哈希释放到 `<XDG_DATA_HOME>/reims-ctl/prebuilt/`。
-- **XDG 路径重定向**：传入 Windows 绝对路径格式的 `XDG_CONFIG_HOME`、`XDG_DATA_HOME`、`XDG_CACHE_HOME` 后，`reims-ctl` 与 `reims-util` 均遵守重定向，不写入 `%USERPROFILE%`（仅短路径 socket 使用 `%TEMP%\reims-ctl`）。
-- **QEMU 定位优先级**：`reims-ctl` 优先使用 `REIMS_CTL_QEMU` 指定的 `qemu-system-x86_64.exe`，并在同级目录定位 `qemu-img.exe`。
-- **版本强耦合约束**：`reims-ctl.exe`、`reims-util.exe` 与 `qemu/` 必须来自同一个上游 commit，作为单个版本目录原子安装与回滚，避免协议或内嵌 kext 错配。
+> Este documento define la estructura de empaquetado del runtime portátil de Reims-Go para Windows x86-64, el aislamiento de directorios, la compilación automática en CI, los canales de publicación `alpha` → `stable` y las obligaciones de cumplimiento de código abierto.
 
 ---
 
-## 2. 运行时包与用户目录规范
+## 1. Premisa de autocontención y acoplamiento con el upstream
 
-### 2.1 运行时压缩包结构（`reims-runtime-win-x64-<commit>.tar.zst`）
+El runtime de Windows de `reims-vgpu` puede funcionar de forma independiente a nivel binario, sin MSYS2, sin la cadena de herramientas de Rust y sin el árbol de código fuente:
+
+- **Recursos de arranque y controladores integrados**: `reims-ctl.exe` ya lleva integrados en tiempo de compilación `ReimsGraphics.rom` y los Guest Kexts, y en tiempo de ejecución los extrae según el hash de contenido a `<XDG_DATA_HOME>/reims-ctl/prebuilt/`.
+- **Redirección de rutas XDG**: al pasar `XDG_CONFIG_HOME`, `XDG_DATA_HOME` y `XDG_CACHE_HOME` en formato de ruta absoluta de Windows, tanto `reims-ctl` como `reims-util` respetan la redirección y no escriben en `%USERPROFILE%` (solo el socket de ruta corta usa `%TEMP%\reims-ctl`).
+- **Prioridad de localización de QEMU**: `reims-ctl` usa preferentemente el `qemu-system-x86_64.exe` indicado por `REIMS_CTL_QEMU`, y localiza `qemu-img.exe` en el mismo directorio.
+- **Restricción de acoplamiento fuerte de versiones**: `reims-ctl.exe`, `reims-util.exe` y `qemu/` deben provenir del mismo commit del upstream y se instalan y revierten de forma atómica como un único directorio de versión, para evitar desajustes de protocolo o de kext integrados.
+
+---
+
+## 2. Especificación del paquete de runtime y del directorio de usuario
+
+### 2.1 Estructura del archivo comprimido del runtime (`reims-runtime-win-x64-<commit>.tar.zst`)
 
 ```text
 reims-runtime-<commit>/
-├── manifest.json       # 上游各仓库 commit、补丁清单与哈希、构建通道、可执行文件 SHA-256、符号包索引
-├── NOTICE.md           # 上游来源与第三方许可声明
-├── licenses/           # GPL-2.0、LGPL-3.0 等许可证全文
-├── patches/            # 实际应用的全部补丁原文（与 manifest.json 一一对应）
+├── manifest.json       # Commits de cada repositorio de origen, lista de parches y hashes, canal de compilación, SHA-256 del ejecutable, índice del paquete de símbolos
+├── NOTICE.md           # Origen y declaraciones de licencias de terceros
+├── licenses/           # Textos completos de licencias como GPL-2.0 y LGPL-3.0
+├── patches/            # Texto original de todos los parches aplicados (correspondencia uno a uno con manifest.json)
 ├── bin/
 │   ├── reims-ctl.exe
 │   └── reims-util.exe
@@ -33,36 +33,36 @@ reims-runtime-<commit>/
     │   ├── qemu-system-x86_64.exe
     │   ├── qemu-img.exe
     │   ├── reims-vgpu-compile.exe
-    │   └── *.dll       # 自包含 CLANG64 与 libva/vaon12 运行库
-    └── share/          # x64 pc-bios / edk2 / keymaps 等数据文件
+    │   └── *.dll       # Bibliotecas autocontenidas CLANG64 y libva/vaon12
+    └── share/          # Archivos de datos como pc-bios x64, edk2 y keymaps
 ```
 
-### 2.2 裁剪与调试符号分离
+### 2.2 Recorte y separación de símbolos de depuración
 
-运行时仓库的 [`stage-runtime-binaries.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/stage-runtime-binaries.ps1) 执行两项体积优化，在缩小下载体积的同时保留完整调试能力：
+El script [`stage-runtime-binaries.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/stage-runtime-binaries.ps1) del repositorio del runtime realiza dos optimizaciones de tamaño que reducen el volumen de descarga sin perder la capacidad completa de depuración:
 
-1. **裁剪非必要工具与异架构固件**：仅移除 Windows x64 启动器不会调用的 `qemu-system-x86_64w.exe`、`elf2dmp.exe`、`qemu-edid.exe`、`qemu-io.exe`、`qemu-nbd.exe`、`qemu-storage-daemon.exe`，以及 ARM64、RISC-V、LoongArch64 的 EDK2 固件与描述文件；完整保留 x64 固件、BIOS、ROM、keymaps、动态加载的 `libva` 视频驱动与全部 DLL。
-2. **独立发布调试符号**：使用 MSYS2 CLANG64 的 `llvm-objcopy` 从 5 个主可执行文件（`reims-ctl.exe`、`reims-util.exe`、`qemu-system-x86_64.exe`、`qemu-img.exe`、`reims-vgpu-compile.exe`）提取 `.debug` 符号并写入 GNU debug link，打包为同 Release 下的 `reims-runtime-symbols-<commit>.tar.zst`（客户端默认不下载符号包）。`manifest.json` 记录最终剥离后可执行文件的 SHA-256。
+1. **Recorte de herramientas innecesarias y firmware de otras arquitecturas**: solo se eliminan `qemu-system-x86_64w.exe`, `elf2dmp.exe`, `qemu-edid.exe`, `qemu-io.exe`, `qemu-nbd.exe` y `qemu-storage-daemon.exe`, que el lanzador de Windows x64 no invoca, además del firmware EDK2 y los archivos de descripción de ARM64, RISC-V y LoongArch64; se conserva íntegro el firmware x64, la BIOS, las ROM, los keymaps, el controlador de vídeo `libva` de carga dinámica y todas las DLL.
+2. **Publicación independiente de los símbolos de depuración**: con `llvm-objcopy` de MSYS2 CLANG64 se extraen los símbolos `.debug` de los 5 ejecutables principales (`reims-ctl.exe`, `reims-util.exe`, `qemu-system-x86_64.exe`, `qemu-img.exe`, `reims-vgpu-compile.exe`), se escribe el GNU debug link y se empaquetan en el mismo Release como `reims-runtime-symbols-<commit>.tar.zst` (el cliente no descarga el paquete de símbolos por defecto). `manifest.json` registra el SHA-256 de los ejecutables finales ya despojados.
 
-### 2.3 用户数据目录与子进程环境
+### 2.3 Directorio de datos de usuario y entorno de los subprocesos
 
-用户首次启动时自选非系统盘数据目录 `<DataRoot>`：
+En el primer arranque, el usuario elige un directorio de datos `<DataRoot>` fuera del disco del sistema:
 
 ```text
 <DataRoot>/
-├── reims-go.json       # 应用配置（数据目录、语言、外观、代理与通道设置等）
+├── reims-go.json       # Configuración de la aplicación (directorio de datos, idioma, apariencia, proxy, canal, etc.)
 ├── runtimes/
-│   ├── <commit>/       # 解压后的便携运行时
-│   └── current         # 当前激活版本指向
-├── config/             # 注入为 XDG_CONFIG_HOME（含 reims-ctl/vms.toml）
-├── data/               # 注入为 XDG_DATA_HOME（含 reims-ctl/vms/、installers/、prebuilt/）
-├── cache/              # 注入为 XDG_CACHE_HOME
-├── shared/             # Guest Tools 共享目录
-├── reports/            # 导出的脱敏排障日志包
-└── tmp/                # 临时文件与 CLI 启动回传状态
+│   ├── <commit>/       # Runtime portable descomprimido
+│   └── current         # Apunta a la versión activa actual
+├── config/             # Se inyecta como XDG_CONFIG_HOME (incluye reims-ctl/vms.toml)
+├── data/               # Se inyecta como XDG_DATA_HOME (incluye reims-ctl/vms/, installers/, prebuilt/)
+├── cache/              # Se inyecta como XDG_CACHE_HOME
+├── shared/             # Directorio compartido de Guest Tools
+├── reports/            # Paquete exportado de registros de diagnóstico con datos sensibles ocultos
+└── tmp/                # Archivos temporales y estado de respuesta del arranque por CLI
 ```
 
-调用 `reims-ctl.exe` / `reims-util.exe` 时，由 `internal/runtime` 统一注入隔离环境变量：
+Al invocar `reims-ctl.exe` / `reims-util.exe`, `internal/runtime` inyecta de forma unificada las variables de entorno de aislamiento:
 - `XDG_CONFIG_HOME=<DataRoot>\config`
 - `XDG_DATA_HOME=<DataRoot>\data`
 - `XDG_CACHE_HOME=<DataRoot>\cache`
@@ -71,62 +71,62 @@ reims-runtime-<commit>/
 
 ---
 
-## 3. 打包与 CI 自动构建
+## 3. Empaquetado y compilación automática en CI
 
-### 3.1 运行时发布附件
-运行时仓库的 [`pack-runtime.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-runtime.ps1) 产出以下发布附件。
-1. `reims-runtime-win-x64-<commit>.tar.zst`（运行时主体）
-2. `reims-runtime-symbols-<commit>.tar.zst`（独立调试符号包）
-3. `reims-runtime-src-<commit>.tar.zst`（运行时源码、依赖补丁和重建说明）
-4. `reims-runtime-msys2-src-<commit>.tar.zst`（MSYS2 copyleft DLL 源码包，由 [`pack-msys2-sources.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-msys2-sources.ps1) 生成）
-5. `SHA256SUMS.txt`（覆盖上述压缩包的统一校验清单）
+### 3.1 Adjuntos de la publicación del runtime
+El script [`pack-runtime.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-runtime.ps1) del repositorio del runtime produce los siguientes adjuntos de publicación.
+1. `reims-runtime-win-x64-<commit>.tar.zst` (cuerpo principal del runtime)
+2. `reims-runtime-symbols-<commit>.tar.zst` (paquete independiente de símbolos de depuración)
+3. `reims-runtime-src-<commit>.tar.zst` (código fuente del runtime, parches de dependencias e instrucciones de reconstrucción)
+4. `reims-runtime-msys2-src-<commit>.tar.zst` (paquete de código fuente de las DLL copyleft de MSYS2, generado por [`pack-msys2-sources.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-msys2-sources.ps1))
+5. `SHA256SUMS.txt` (lista unificada de verificación que cubre los archivos comprimidos anteriores)
 
-打包前脚本会核对构建目录的 `git diff` 是否与声明的补丁逐字节一致；存在未声明修改或补丁不匹配时立即停止。
+Antes de empaquetar, el script comprueba que el `git diff` del directorio de compilación coincida byte a byte con los parches declarados; si hay modificaciones no declaradas o parches que no coinciden, se detiene de inmediato.
 
-### 3.2 每日 CI 构建
-Reims vGPU fork 的 [Preview 工作流](https://github.com/yxc0915/reims-vgpu/blob/master/.github/workflows/runtime-preview.yml) 每日构建，也支持手动指定提交。工作流从运行时仓库读取打包脚本和依赖补丁，在 `windows-latest`（MSYS2 CLANG64）执行以下步骤。
-1. 读取 Reims vGPU fork 的运行时分支，并检出其中固定的 QEMU fork 提交。若该 Reims vGPU 提交已有运行时 Release，则跳过。
-2. 按 [`series.txt`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/patches/series.txt) 顺序为固定的依赖版本应用补丁。已合入上游的补丁会跳过并报告，遇到冲突时中止构建。
-3. 运行 Reims vGPU 源码中的 `scripts/install-ctl.sh --yes` 编译，再调用运行时仓库的打包脚本。
-4. 运行 [`check-runtime-alpha.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/check-runtime-alpha.ps1) 校验附件哈希、许可证、挂起能力声明，以及在不含 MSYS2 的 `PATH` 下验证 vGPU 设备枚举、CLI 版本和 `qcow2` 创建读取。
-5. 通过后在 Reims vGPU fork 的 Releases 发布 Preview，标记为 GitHub 预发布（`alpha`）。手动构建可通过 `publish=false` 仅下载 CI 产物进行验证。
+### 3.2 Compilación diaria en CI
+El [flujo de trabajo Preview](https://github.com/yxc0915/reims-vgpu/blob/master/.github/workflows/runtime-preview.yml) del fork de Reims vGPU compila a diario y también admite especificar un commit manualmente. El flujo lee los scripts de empaquetado y los parches de dependencias del repositorio del runtime y ejecuta los siguientes pasos en `windows-latest` (MSYS2 CLANG64).
+1. Lee la rama del runtime del fork de Reims vGPU y extrae el commit fijo del fork de QEMU que contiene. Si ese commit de Reims vGPU ya tiene un Release del runtime, se omite.
+2. Aplica los parches a las versiones fijas de las dependencias en el orden de [`series.txt`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/patches/series.txt). Los parches ya incorporados al upstream se omiten y se reportan; ante un conflicto, la compilación se aborta.
+3. Ejecuta `scripts/install-ctl.sh --yes` del código fuente de Reims vGPU para compilar y después llama al script de empaquetado del repositorio del runtime.
+4. Ejecuta [`check-runtime-alpha.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/check-runtime-alpha.ps1) para verificar los hashes de los adjuntos, las licencias y la declaración de capacidad de suspensión, y valida la enumeración de dispositivos vGPU, la versión de la CLI y la creación y lectura de `qcow2` con un `PATH` sin MSYS2.
+5. Si todo pasa, publica la Preview en los Releases del fork de Reims vGPU, marcada como prerelease de GitHub (`alpha`). En una compilación manual se puede usar `publish=false` para descargar solo los artefactos de CI y verificarlos.
 
-> **CI 边界**：GitHub 托管的 Windows Server runner 不提供 WHPX，也无法复现 Windows 10 兼容性问题。CI 只验证可编译与控制面基本可用，实际能否启动 macOS 桌面必须经过第 5 节的真机冒烟。
+> **Límites de CI**: el runner de Windows Server alojado por GitHub no ofrece WHPX ni puede reproducir los problemas de compatibilidad de Windows 10. CI solo verifica que compila y que el plano de control básico funciona; que el escritorio de macOS arranque de verdad debe pasar por la prueba de humo en hardware real de la sección 5.
 
-### 3.3 客户端下载与安装
-`internal/runtime` 从 `yxc0915/reims-vgpu` 的 GitHub Releases 查找 `runtime-<commit>`。默认列出正式运行时，开启内核 Alpha 后同时列出 Preview。下载沿用环境变量与 Windows 系统代理，支持 HTTP `Range` 续传、强制 `SHA256SUMS.txt` 校验、临时目录原子解压与多版本切换。
-
----
-
-## 4. 补丁队列
-
-Reims vGPU 和 QEMU 的修改由各自的 fork 维护。Reims vGPU fork 的 [依赖补丁目录](https://github.com/yxc0915/reims-vgpu/tree/master/packaging/windows-runtime/patches) 保存构建时应用的补丁与维护说明。
-
-运行时包的 `manifest.json` 记录源码仓库、提交、运行时能力及打包时应用的依赖补丁和哈希。
+### 3.3 Descarga e instalación en el cliente
+`internal/runtime` busca `runtime-<commit>` en los GitHub Releases de `yxc0915/reims-vgpu`. Por defecto lista los runtimes oficiales; al activar el Alpha del núcleo también lista las Preview. La descarga reutiliza las variables de entorno y el proxy del sistema de Windows, y admite reanudación con HTTP `Range`, verificación obligatoria con `SHA256SUMS.txt`, descompresión atómica en un directorio temporal y cambio entre múltiples versiones.
 
 ---
 
-## 5. 发布通道（`alpha` → `stable`）
+## 4. Cola de parches
 
-上游提交频率高且无稳定 Release，默认用户不能直接暴露在未验证的上游 `HEAD` 下。运行时采用两级通道：
+Las modificaciones de Reims vGPU y QEMU las mantiene cada fork por su cuenta. El [directorio de parches de dependencias](https://github.com/yxc0915/reims-vgpu/tree/master/packaging/windows-runtime/patches) del fork de Reims vGPU guarda los parches que se aplican al compilar y las notas de mantenimiento.
 
-| 通道 | GitHub Release 形态 | 准入条件 |
+El `manifest.json` del paquete del runtime registra el repositorio de código fuente, el commit, las capacidades del runtime y los parches de dependencias aplicados al empaquetar, junto con sus hashes.
+
+---
+
+## 5. Canales de publicación (`alpha` → `stable`)
+
+El upstream recibe commits con frecuencia y no tiene Releases estables, así que el usuario por defecto no puede quedar expuesto directamente a un `HEAD` del upstream sin verificar. El runtime usa dos niveles de canal:
+
+| Canal | Forma del GitHub Release | Condición de admisión |
 | :--- | :--- | :--- |
-| **`alpha`** | 预发布（Pre-release） | 运行时 CI 自动构建并通过 Alpha 准入检查 |
-| **`stable`** | 正式发布（Release） | 从 `alpha` 晋升。在真实 Windows 10/11 宿主运行 [`smoke-runtime.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/smoke-runtime.ps1)，验证纯净目录 `doctor`、启动至 macOS 桌面、截屏与正常关机，经人工确认后晋升 |
+| **`alpha`** | Prerelease | Compilación automática en CI del runtime que supera la comprobación de admisión Alpha |
+| **`stable`** | Release oficial | Promoción desde `alpha`. Se ejecuta [`smoke-runtime.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/smoke-runtime.ps1) en un anfitrión real con Windows 10/11, verificando el `doctor` en un directorio limpio, el arranque hasta el escritorio de macOS, la captura de pantalla y el apagado normal; tras la confirmación manual se promueve |
 
-- 客户端默认仅获取 `stable` 通道；`alpha` 需用户在界面开启「接收 Alpha 版」或在 CLI 传入 `--alpha`。
-- 晋升 `stable` 时，在运行时仓库将已通过冒烟的 Preview 改为正式 Release，并移除标题中的 Alpha 标记。保留原资产、校验清单和 `manifest.json` 的构建通道。
+- El cliente obtiene por defecto solo el canal `stable`; para `alpha` el usuario debe activar «recibir la versión Alpha» en la interfaz o pasar `--alpha` en la CLI.
+- Al promover a `stable`, en el repositorio del runtime la Preview que superó la prueba de humo se convierte en Release oficial y se retira la marca Alpha del título. Se conservan los activos originales, la lista de verificación y el canal de compilación de `manifest.json`.
 
 ---
 
-## 6. 许可证与源码分发义务
+## 6. Licencias y obligación de distribuir el código fuente
 
-Reims-Go 本体（Go 后端与前端外壳）采用 [Apache-2.0](../LICENSE) 协议，仅通过独立子进程调用运行时组件，不进行静态或动态链接。
+Reims-Go en sí (backend en Go y carcasa del frontend) usa la licencia [Apache-2.0](../LICENSE) y solo llama a los componentes del runtime mediante subprocesos independientes, sin enlace estático ni dinámico.
 
-由于便携运行时包含 GPLv2（QEMU）、`GPL-2.0-or-later OR LGPL-3.0-or-later`（`reims-vgpu` / `reims-ctl` / `metal2vulkan`）以及 MSYS2 CLANG64 / libva 动态库，每个公开运行时 Release **必须同处附带完整对应源码与许可证文本**：
+Como el runtime portátil incluye GPLv2 (QEMU), `GPL-2.0-or-later OR LGPL-3.0-or-later` (`reims-vgpu` / `reims-ctl` / `metal2vulkan`) y las bibliotecas dinámicas de MSYS2 CLANG64 / libva, cada Release público del runtime **debe incluir en el mismo lugar el código fuente completo correspondiente y los textos de las licencias**:
 
-1. **上游源码包（`reims-runtime-src-<commit>.tar.zst`）**：导出所用 commit 的四个上游仓库源码树、构建所需的 QEMU meson 子项目、`patches/` 中的全部补丁原文及重建说明。
-2. **MSYS2 copyleft 源码包（`reims-runtime-msys2-src-<commit>.tar.zst`）**：由 [`pack-msys2-sources.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-msys2-sources.ps1) 根据本机 pacman 元数据自动筛选全部无宽松替代协议的 GPL / LGPL / MPL 依赖包，下载官方 `.src.tar.zst` 并使用 `gpgv` 与 MSYS2 密钥逐一验签，同时附带 `MSYS2-PACKAGES.txt` 说明全部 DLL 归属与许可。
-3. **许可证与声明**：运行时包根目录内置 [`NOTICE.md`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/NOTICE.md) 与 `licenses/` 全文。
-4. **不含 Apple 专有文件**：任何仓库目录或运行时 Release 均不包含 macOS 安装包、恢复镜像、解密固件或 SMC 密钥；系统安装包均由用户端直连 Apple 服务器获取。
+1. **Paquete de código fuente del upstream (`reims-runtime-src-<commit>.tar.zst`)**: exporta los árboles de código fuente de los cuatro repositorios del upstream en el commit utilizado, los subproyectos meson de QEMU necesarios para compilar, el texto completo de todos los parches de `patches/` y las instrucciones de reconstrucción.
+2. **Paquete de código fuente copyleft de MSYS2 (`reims-runtime-msys2-src-<commit>.tar.zst`)**: [`pack-msys2-sources.ps1`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/scripts/pack-msys2-sources.ps1) selecciona automáticamente, a partir de los metadatos locales de pacman, todos los paquetes de dependencias GPL / LGPL / MPL sin alternativa permisiva, descarga los `.src.tar.zst` oficiales y verifica cada firma con `gpgv` y la clave de MSYS2, e incluye `MSYS2-PACKAGES.txt` con la atribución y la licencia de todas las DLL.
+3. **Licencias y avisos**: la raíz del paquete del runtime incluye [`NOTICE.md`](https://github.com/yxc0915/reims-vgpu/blob/master/packaging/windows-runtime/NOTICE.md) y los textos completos en `licenses/`.
+4. **Sin archivos propietarios de Apple**: ningún directorio de los repositorios ni ningún Release del runtime contiene instaladores de macOS, imágenes de recuperación, firmware descifrado ni claves SMC; los instaladores del sistema se obtienen siempre desde el lado del usuario directamente de los servidores de Apple.

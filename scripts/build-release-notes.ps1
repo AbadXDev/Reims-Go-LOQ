@@ -93,7 +93,7 @@ function Get-GitCommitBullets {
         $lines = @($rawLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
         if ($lines.Count -gt $MaxItems) {
             $omitted = $lines.Count - $MaxItems
-            $lines = @($lines[0..($MaxItems - 1)]) + @("- …（另有 $omitted 条提交，详见文末完整提交对比）")
+            $lines = @($lines[0..($MaxItems - 1)]) + @("- …(hay $omitted commits más; ver la comparación completa de commits al final)")
         }
         return $lines
     } catch {
@@ -178,7 +178,7 @@ function Read-ChangelogSection {
     }
 
     if (-not $seenSubheading) {
-        $result.BodyLines.Add('### 变更说明')
+        $result.BodyLines.Add('### Notas de cambios')
         $result.BodyLines.Add('')
         foreach ($l in $result.LeadLines) { $result.BodyLines.Add($l) }
         $result.LeadLines.Clear()
@@ -221,15 +221,15 @@ if ($resolvedChannel -eq 'stable') {
         }
         $base = if (-not [string]::IsNullOrWhiteSpace($PrevTag)) { $PrevTag } else { $detectedPrevTag }
         $commits = Get-GitCommitBullets -BaseTag $base
-        $heading = if (-not [string]::IsNullOrWhiteSpace($base)) { "### 自 $base 以来的提交" } else { '### 近期提交' }
+        $heading = if (-not [string]::IsNullOrWhiteSpace($base)) { "### Commits desde $base" } else { '### Commits recientes' }
         $bodyLines.Add($heading)
         $bodyLines.Add('')
         if ($commits.Count -gt 0) {
             foreach ($c in $commits) { $bodyLines.Add($c) }
         } elseif (-not [string]::IsNullOrWhiteSpace($base)) {
-            $bodyLines.Add("- 当前提交与 $base 一致，无新增提交。")
+            $bodyLines.Add("- El commit actual coincide con $base; no hay commits nuevos.")
         } else {
-            $bodyLines.Add('- 详见仓库提交历史。')
+            $bodyLines.Add('- Ver el historial de commits del repositorio.')
         }
     }
 } else {
@@ -246,15 +246,15 @@ if ($resolvedChannel -eq 'stable') {
     }
     $base = if (-not [string]::IsNullOrWhiteSpace($PrevTag)) { $PrevTag } else { $detectedPrevTag }
     $commits = Get-GitCommitBullets -BaseTag $base
-    $heading = if (-not [string]::IsNullOrWhiteSpace($base)) { "### 自 $base 以来的提交" } else { '### 近期提交' }
+    $heading = if (-not [string]::IsNullOrWhiteSpace($base)) { "### Commits desde $base" } else { '### Commits recientes' }
     $bodyLines.Add($heading)
     $bodyLines.Add('')
     if ($commits.Count -gt 0) {
         foreach ($c in $commits) { $bodyLines.Add($c) }
     } elseif (-not [string]::IsNullOrWhiteSpace($base)) {
-        $bodyLines.Add("- 当前提交与 $base 一致，无新增提交。")
+        $bodyLines.Add("- El commit actual coincide con $base; no hay commits nuevos.")
     } else {
-        $bodyLines.Add('- 详见仓库提交历史。')
+        $bodyLines.Add('- Ver el historial de commits del repositorio.')
     }
 }
 
@@ -267,14 +267,14 @@ $blocks = [Collections.Generic.List[string]]::new()
 if ($resolvedChannel -eq 'alpha') {
     $blocks.Add(@"
 > [!NOTE]
-> 这是 **测试版（Alpha 预发布）**，用于正式版发布前的验证与反馈；下一正式版发布后，所有已发行的测试版将被自动清理。日常使用建议安装 [最新正式版](https://github.com/$Repo/releases/latest)。
+> Esta es una **versión de prueba (prelanzamiento Alpha)** para validación y comentarios antes de la versión estable; cuando salga la siguiente versión estable, todas las versiones de prueba publicadas se eliminarán automáticamente. Para uso diario se recomienda instalar la [última versión estable](https://github.com/$Repo/releases/latest).
 "@.Trim())
 } elseif ($resolvedChannel -eq 'dev') {
     $builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC'
-    $commitPart = if (-not [string]::IsNullOrWhiteSpace($Commit)) { "，提交 ``$Commit``" } else { '' }
+    $commitPart = if (-not [string]::IsNullOrWhiteSpace($Commit)) { ", commit ``$Commit``" } else { '' }
     $blocks.Add(@"
 > [!WARNING]
-> 这是 ``main`` 分支每次提交自动滚动更新的 **开发版（Dev）**，当前构建版本为 ``$Tag``$commitPart（构建时间：$builtAt）。开发版可能包含未完成或破坏性改动，仅供开发与尝鲜测试；日常使用请下载 [最新正式版](https://github.com/$Repo/releases/latest)。
+> Esta es la **versión de desarrollo (Dev)**, que se actualiza automáticamente con cada commit en la rama ``main``; la compilación actual es ``$Tag``$commitPart (compilada el $builtAt). La versión de desarrollo puede contener cambios incompletos o incompatibles y es solo para desarrollo y pruebas; para uso diario descarga la [última versión estable](https://github.com/$Repo/releases/latest).
 "@.Trim())
 }
 
@@ -285,40 +285,40 @@ if (-not [string]::IsNullOrWhiteSpace($Summary)) {
 }
 
 $downloadLines = @(
-    '### 下载'
+    '### Descarga'
     ''
-    "- ``reims-go-$Tag-windows-amd64.exe``：单文件，免安装。双击打开界面，带子命令即在终端运行（如 ``reims-go vm list``）；"
-    "- ``reims-go-$Tag-windows-amd64.zip``：较小的下载，解压后得到相同的 EXE。"
-    '- `SHA256SUMS.txt` 包含 EXE 和 ZIP 的 SHA256。'
+    "- ``reims-go-$Tag-windows-amd64.exe``: un solo archivo, sin instalación. Doble clic para abrir la interfaz; con subcomandos se ejecuta en la terminal (p. ej. ``reims-go vm list``);"
+    "- ``reims-go-$Tag-windows-amd64.zip``: descarga más pequeña; al descomprimir se obtiene el mismo EXE."
+    '- `SHA256SUMS.txt` contiene los SHA256 del EXE y del ZIP.'
 )
 if (-not [string]::IsNullOrWhiteSpace($StableRuntimeTag)) {
     $rtLabel = if (-not [string]::IsNullOrWhiteSpace($StableRuntimeTitle)) { $StableRuntimeTitle } else { $StableRuntimeTag }
     $downloadLines += ''
-    $downloadLines += "当前稳定版运行时为 [$rtLabel](https://github.com/$Repo/releases/tag/$StableRuntimeTag)，已经装过的不用重装。"
+    $downloadLines += "El tiempo de ejecución estable actual es [$rtLabel](https://github.com/$Repo/releases/tag/$StableRuntimeTag); si ya lo tienes instalado no hace falta reinstalarlo."
 }
 $blocks.Add(($downloadLines -join "`n"))
 
 $blocks.Add(($bodyLines -join "`n").Trim())
 
 $blocks.Add(@"
-### 已知限制
+### Limitaciones conocidas
 
-- 没有代码签名，第一次运行时 Windows SmartScreen 会拦截，需要点「更多信息」→「仍要运行」。
+- Sin firma de código: la primera vez Windows SmartScreen lo bloqueará; hay que pulsar «Más información» → «Ejecutar de todas formas».
 "@.Trim())
 
 $blocks.Add(@"
-### 许可证
+### Licencia
 
-Reims-Go 自身代码采用 Apache-2.0 许可证。运行时组件按各自的 GPL/LGPL 许可证分发，对应源码与许可证文本随运行时 Release 一起提供。
+El código propio de Reims-Go usa la licencia Apache-2.0. Los componentes del tiempo de ejecución se distribuyen bajo sus respectivas licencias GPL/LGPL, con el código fuente y los textos de licencia incluidos en la Release del tiempo de ejecución.
 
-本应用不包含、也不分发任何 Apple 系统文件；macOS 安装包由你的电脑直接从 Apple 服务器下载。macOS 的软件许可只允许在 Apple 硬件上运行 macOS 虚拟机，使用前请自行确认合规。
+Esta aplicación no contiene ni distribuye ningún archivo de sistema de Apple; el instalador de macOS se descarga directamente desde los servidores de Apple en tu equipo. La licencia de software de macOS solo permite ejecutar máquinas virtuales de macOS en hardware de Apple; verifica el cumplimiento por tu cuenta antes de usarla.
 "@.Trim())
 
 $compareRef = if ($resolvedChannel -eq 'dev' -and -not [string]::IsNullOrWhiteSpace($Commit)) { $Commit } else { $Tag }
 if (-not [string]::IsNullOrWhiteSpace($PrevTag)) {
-    $blocks.Add("完整更新日志见 [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md) · 完整提交对比：[$PrevTag...$compareRef](https://github.com/$Repo/compare/$PrevTag...$compareRef)。")
+    $blocks.Add("Registro completo de cambios en [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md) · Comparación completa de commits: [$PrevTag...$compareRef](https://github.com/$Repo/compare/$PrevTag...$compareRef).")
 } else {
-    $blocks.Add("完整更新日志见 [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md)。")
+    $blocks.Add("Registro completo de cambios en [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.md).")
 }
 
 $output = ($blocks -join "`n`n") + "`n"

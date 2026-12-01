@@ -1,200 +1,200 @@
-# 更新日志
+# Registro de cambios
 
-本文件只记录 Reims-Go 桌面应用的变化。便携运行时（`runtime-*`）的版本另见 [Releases](https://github.com/Nwflower/Reims-Go/releases)。
+Este archivo solo registra los cambios de la aplicación de escritorio Reims-Go. Las versiones del runtime portable (`runtime-*`) se consultan en [Releases](https://github.com/Nwflower/Reims-Go/releases).
 
 ## v0.2.10 — 2026-11-30
 
-### 新功能
+### Novedades
 
-- 插件市场默认索引切换至 `reims-go/plugins` 组织仓库并新增 jsDelivr CDN 备选镜像自动回退；新增内置 `ed25519` 公钥环验签机制（`internal/plugin/keyring.go`）与 `reims-go plugin pack` 打包签名命令（自动执行静态门禁、生成 `SHA256SUMS` 与可选 `SHA256SUMS.sig`）。
+- El índice por defecto del mercado de plugins cambia al repositorio de la organización `reims-go/plugins` y se añade un espejo CDN alternativo de jsDelivr con retroceso automático; se añade el mecanismo integrado de verificación de firmas con anillo de claves públicas `ed25519` (`internal/plugin/keyring.go`) y el comando de empaquetado y firma `reims-go plugin pack` (ejecuta automáticamente el control estático de admisión y genera `SHA256SUMS` y el opcional `SHA256SUMS.sig`).
 
-### 优化与修复
+### Mejoras y correcciones
 
-- 修复虚拟机键盘打字时偶发字符重复/错序（如 `ABC` 变为 `ABCC`/`ABCAC`/`ABCAB`）及中文拼音首字连发（如 `h` 跳出两个 `h` 变为 `h好的`）的问题（[#14](https://github.com/Nwflower/Reims-Go/issues/14)）：在运行时补丁中改用 `WM_CHAR` 硬件扫描码区分物理与非物理字符，并在客户端按能力门控 `REIMS_GO_INPUT_URL`（同时受「宿主输入服务与 IME 桥接」插件开关控制），使已安装 `runtime-3731afd-p3` 的用户升级应用后即可直接恢复。
-- 修复标题栏菜单切换闪烁与浮层焦点提示竞争问题（[#16](https://github.com/Nwflower/Reims-Go/pull/16)）。
-- 将界面繁体中文（`zh-TW`）语言标签调整为更中性的表述。
+- Se corrige el problema de caracteres repetidos o desordenados ocasionales al escribir con el teclado de la máquina virtual (por ejemplo, `ABC` se convertía en `ABCC`/`ABCAC`/`ABCAB`) y la repetición de la primera letra del pinyin chino (por ejemplo, al pulsar `h` aparecían dos `h` y se convertía en `h好的`) ([#14](https://github.com/Nwflower/Reims-Go/issues/14)): en el parche del runtime se usa el código de escaneo de hardware de `WM_CHAR` para distinguir caracteres físicos de no físicos, y en el cliente se controla por capacidad `REIMS_GO_INPUT_URL` (también gobernado por el interruptor del plugin «Servicio de entrada del anfitrión y puente IME»), de modo que los usuarios con `runtime-3731afd-p3` ya instalado lo recuperan directamente al actualizar la aplicación.
+- Se corrige el parpadeo al cambiar de menú en la barra de título y la competencia de avisos de foco en las capas flotantes ([#16](https://github.com/Nwflower/Reims-Go/pull/16)).
+- La etiqueta de idioma chino tradicional (`zh-TW`) de la interfaz se ajusta a una expresión más neutra.
 
 ## v0.2.9 — 2026-11-30
 
-### 新功能
+### Novedades
 
-- 全新多语种与本地化架构（i18n / L10n v2，来自 [#10](https://github.com/Nwflower/Reims-Go/pull/10)）：重构 7 域语言目录、零依赖 ICU 复数/格式引擎与区域回退链，支持系统语言自动跟随与完整第三方语言包插件协议（新增 `reims-go plugin locale init|check` 工具链）；全面本地化系统托盘、文件选择器及高 DPI 悬浮安装引导，并为错误信息加入错误码与自动脱敏诊断详情。
-- 应用内更新新增通道切换：「关于」页支持选择 `stable`（正式版）、`alpha`（测试版）或 `dev`（开发构建）更新通道；切换至测试通道更新时自动保留上一版本备份以便随时回滚。
-- 完善插件静态安全准入与插件市场能力：
-  - 新增统一静态安全扫描与硬拦截门禁（`internal/plugin/scanner.go`）：拦截 L1/L4 插件夹带可执行文件或系统脚本、L3 插件未声明二进制、SVG `<script>`/`on*`/`javascript:` 主动内容、主题/交互脚本宿主逃逸（`window.go`/`window.runtime`/`eval`/`Function`）及未声明网络调用；针对 L3 Sidecar 原生程序如实声明完整 Windows 账户权限并展示可执行文件 SHA-256 与通俗能力说明。
-  - 新增惰性插件市场客户端（`internal/plugin/market.go`）：支持静态远程 `index.json` 拉取（环境变量 `REIMS_GO_PLUGIN_MARKET_URL` 自定义镜像或离线模式）、内存/磁盘双层缓存与内嵌离线兜底、软撤回（`withdrawn`）拦截与替代提示、下载前 `engines`/`platforms` 兼容预检与 SHA-256 强校验。
-  - CLI 新增 `reims-go plugin search`、`reims-go plugin update`、`reims-go plugin install <id>` 及支持 `.zip`/`--json` 三段式安全报告的 `reims-go plugin doctor`；界面「插件」页新增「插件市场」标签页、本地包导入前静态安全报告弹窗与已安装插件安全扫描入口。
-- 支持清理未激活的旧版便携运行时：在「内核」页及命令行均可一键删除不再使用的历史运行时以释放磁盘空间。
-- 新增宿主侧 CoW backing 链深度体检（无须提权）：当虚拟系统盘 CoW 派生链深度 ≥ 2 层或父镜像缺失时，在 `reims-go doctor`、宿主机体检及虚拟机详情/存储设置页一致展示提示。
-- 「关于」页新增第三方开源许可证查看器，随应用内置完整第三方开源许可证文本。
-- 新增三层系统盘小文件 I/O 基准与采样工具套件（`scripts/io-bench/`：`darwin/amd64` 客体基准、QMP `query-blockstats` / 延迟直方图采样与语言无关 Windows `PhysicalDisk` 计数器采集），`internal/qmp` 补充通用 `Query` 与块层统计查询方法。
+- Nueva arquitectura multilingüe y de localización (i18n / L10n v2, procedente de [#10](https://github.com/Nwflower/Reims-Go/pull/10)): se reestructuran los catálogos de idioma de 7 dominios, un motor ICU de plurales y formatos sin dependencias y la cadena de retroceso regional; admite seguir automáticamente el idioma del sistema y el protocolo completo de plugins de paquetes de idioma de terceros (se añade la cadena de herramientas `reims-go plugin locale init|check`); se localizan por completo la bandeja del sistema, el selector de archivos y la guía de instalación flotante con HiDPI, y los mensajes de error incorporan códigos de error y detalles de diagnóstico anonimizados automáticamente.
+- La actualización dentro de la aplicación añade cambio de canal: la página «Acerca de» permite elegir el canal de actualización `stable` (versión formal), `alpha` (versión de prueba) o `dev` (compilación de desarrollo); al actualizar por un canal de prueba se conserva automáticamente una copia de la versión anterior para poder revertir en cualquier momento.
+- Se perfeccionan la admisión estática de seguridad de plugins y las capacidades del mercado de plugins:
+  - Se añade un escaneo estático de seguridad unificado con puerta de bloqueo estricto (`internal/plugin/scanner.go`): bloquea que los plugins L1/L4 incluyan ejecutables o scripts del sistema, binarios no declarados en plugins L3, contenido activo `<script>`/`on*`/`javascript:` en SVG, escapes del anfitrión en temas y scripts interactivos (`window.go`/`window.runtime`/`eval`/`Function`) y llamadas de red no declaradas; para los programas nativos Sidecar L3 se declaran con veracidad los permisos completos de la cuenta de Windows y se muestran el SHA-256 del ejecutable y una explicación de capacidades en lenguaje sencillo.
+  - Se añade un cliente perezoso del mercado de plugins (`internal/plugin/market.go`): admite obtener el `index.json` remoto estático (espejo personalizado o modo sin conexión mediante la variable de entorno `REIMS_GO_PLUGIN_MARKET_URL`), caché de dos niveles en memoria y disco con respaldo sin conexión integrado, bloqueo por retirada suave (`withdrawn`) con aviso de sustitución, comprobación previa de compatibilidad de `engines`/`platforms` antes de descargar y verificación estricta SHA-256.
+  - La CLI añade `reims-go plugin search`, `reims-go plugin update`, `reims-go plugin install <id>` y `reims-go plugin doctor` con informe de seguridad en tres niveles compatible con `.zip`/`--json`; la página «Plugins» de la interfaz añade la pestaña «Mercado de plugins», una ventana emergente con el informe estático de seguridad antes de importar paquetes locales y un acceso al escaneo de seguridad de los plugins instalados.
+- Se admite limpiar runtimes portables antiguos no activados: tanto en la página «Motor» como en la línea de comandos se pueden eliminar con un clic los runtimes históricos que ya no se usan para liberar espacio en disco.
+- Se añade una revisión en el anfitrión de la profundidad de la cadena de respaldo CoW (sin necesidad de elevación): cuando la cadena de derivación CoW del disco del sistema virtual tiene una profundidad ≥ 2 niveles o falta la imagen padre, se muestra un aviso de forma coherente en `reims-go doctor`, en la revisión del anfitrión y en las páginas de detalle y ajustes de almacenamiento de la máquina virtual.
+- La página «Acerca de» añade un visor de licencias de código abierto de terceros, con los textos completos integrados en la aplicación.
+- Se añade un conjunto de herramientas de referencia y muestreo de E/S de archivos pequeños en tres capas para el disco del sistema (`scripts/io-bench/`: referencia en la máquina virtual `darwin/amd64`, muestreo QMP `query-blockstats` / histograma de latencia y recopilación de contadores `PhysicalDisk` de Windows independiente del idioma); `internal/qmp` incorpora el método genérico `Query` y la consulta de estadísticas de la capa de bloques.
 
-### 优化与修复
+### Mejoras y correcciones
 
-- OpenCore 引导阶段新增对 FileVault 预启动界面鼠标与数字键盘输入的支持（[#6](https://github.com/Nwflower/Reims-Go/pull/6)）。
-- 修复新建虚拟机向导中下载 macOS 安装包时与「安装包」页进度不同步的问题（[#13](https://github.com/Nwflower/Reims-Go/pull/13)）。
-- 修复虚拟机重启流程：重启前等待 QEMU 进程完全退出并回收已提交内存，避免连续重启时内存占用叠加或启动失败。
-- 统一 `qcow2` 建盘选项来源：空间回收（`CompactDisk`）与 CoW 派生（`CreateCoWOverlay`）自动读取源镜像的 `compat`、`cluster_size`、`lazy_refcounts`、`extended_l2`、`refcount_bits` 与 `compression_type` 并原样透传，导入转换统一使用与上游一致的默认选项。
-- 移除已停用的 GitCode 运行时镜像同步与下载源，并加固多语种插件信任边界、敏感信息脱敏、WCAG 对比度与窄窗口布局。
+- La fase de arranque de OpenCore añade soporte para la entrada de ratón y teclado numérico en la interfaz previa al arranque de FileVault ([#6](https://github.com/Nwflower/Reims-Go/pull/6)).
+- Se corrige la falta de sincronización del progreso al descargar el instalador de macOS en el asistente de nueva máquina virtual respecto a la página «Instaladores» ([#13](https://github.com/Nwflower/Reims-Go/pull/13)).
+- Se corrige el flujo de reinicio de la máquina virtual: antes de reiniciar se espera a que el proceso QEMU salga por completo y se recupera la memoria ya comprometida, para evitar que el uso de memoria se acumule o que el arranque falle en reinicios consecutivos.
+- Se unifica el origen de las opciones de creación de discos `qcow2`: la recuperación de espacio (`CompactDisk`) y la derivación CoW (`CreateCoWOverlay`) leen automáticamente `compat`, `cluster_size`, `lazy_refcounts`, `extended_l2`, `refcount_bits` y `compression_type` de la imagen de origen y los transmiten tal cual; la conversión al importar usa de forma unificada las opciones por defecto coherentes con upstream.
+- Se retiran la sincronización del espejo del runtime en GitCode ya desactivada y su fuente de descarga, y se refuerzan los límites de confianza de los plugins multilingües, la anonimización de información sensible, el contraste WCAG y el diseño en ventanas estrechas.
 
 ## v0.2.8 — 2026-11-29
 
-### 优化与修复
+### Mejoras y correcciones
 
-- 修复 Windows 10 22H2 等环境下系统自带 `tar.exe` 缺少 `zstd` 解压器导致在线下载或导入本地 `.tar.zst` 运行时包失败的问题（[#5](https://github.com/Nwflower/Reims-Go/issues/5)），改为内置纯 Go 解压 `.tar.zst`。
-- 新增真实 Vulkan 1.3 能力探测与显卡兼容性分级：启动器与 `reims-go doctor` 直接通过 `vulkan-1.dll` 核验 Vulkan 版本、PCI ID 与必需扩展，自动标记不满足门槛的老显卡及 Windows 下存在上游黑屏/设备丢失风险的 AMD Vega/Polaris（[#4](https://github.com/Nwflower/Reims-Go/issues/4)）与 RX 6600 XT 型号，并在向导与设置页支持一键改用 `VMware SVGA`。
-- 修复 `ClassifyGPU` 对 AMD 核显（`AMD Radeon Graphics` / `680M/780M/890M` / `Vega`）与 Intel Core Ultra 集成 Arc 显卡的识别，过滤已失效的注册表 ICD 路径；新建虚拟机默认显卡改为 `auto`，避免升级显卡驱动后因 `DriverStore` 路径变化导致配置失效。
-- 启动虚拟机前预先检查 WHPX 虚拟化平台状态，未开启虚拟化时给出明确中文/英文指引，不再因 QEMU 返回 `-ENOSPC` 误报磁盘空间不足；同时识别启动日志中的 `ERROR_DEVICE_LOST` 与 Vulkan 门槛拒绝并在排障包中记录 GPU 诊断结论。
+- Se corrige el fallo al descargar en línea o importar paquetes de runtime locales `.tar.zst` porque el `tar.exe` incluido en el sistema carecía de descompresor `zstd` en entornos como Windows 10 22H2 ([#5](https://github.com/Nwflower/Reims-Go/issues/5)); ahora se descomprime `.tar.zst` con Go puro integrado.
+- Se añade detección real de capacidades Vulkan 1.3 y clasificación de compatibilidad de GPU: el lanzador y `reims-go doctor` verifican directamente a través de `vulkan-1.dll` la versión de Vulkan, el ID PCI y las extensiones necesarias, marcan automáticamente las GPU antiguas que no alcanzan el umbral y las AMD Vega/Polaris ([#4](https://github.com/Nwflower/Reims-Go/issues/4)) y RX 6600 XT con riesgo de pantalla negra o pérdida de dispositivo en upstream bajo Windows, y en el asistente y la página de ajustes se admite cambiar con un clic a `VMware SVGA`.
+- Se corrige la identificación en `ClassifyGPU` de las GPU integradas AMD (`AMD Radeon Graphics` / `680M/780M/890M` / `Vega`) y de las GPU Arc integradas de Intel Core Ultra, y se filtran las rutas ICD del registro ya inválidas; la GPU por defecto de las máquinas virtuales nuevas pasa a ser `auto`, para evitar que la configuración deje de ser válida cuando cambia la ruta de `DriverStore` tras actualizar el controlador de la GPU.
+- Antes de arrancar la máquina virtual se comprueba por adelantado el estado de la plataforma de virtualización WHPX; si la virtualización no está activada se ofrece una guía clara en chino/inglés, y ya no se informa por error de falta de espacio en disco cuando QEMU devuelve `-ENOSPC`; además se reconocen `ERROR_DEVICE_LOST` y el rechazo por umbral de Vulkan en el registro de arranque y se anota la conclusión del diagnóstico de GPU en el paquete de diagnóstico.
 
 ## v0.2.7 — 2026-11-29
 
-### 新功能
+### Novedades
 
-- 全新插件系统上线：新增独立「插件」页面与 `reims-go plugin` 命令行工具，支持内置扩展实时启停、本地插件包导入、开发者目录热重载与安全模式恢复（`--safe-mode`）。
-- 新增可选内置插件「虚拟机窗口安装引导」（`builtin.install-guide`，来自 [#3](https://github.com/Nwflower/Reims-Go/pull/3)）：在虚拟机窗口旁悬浮展示离线安装、在线恢复与内置恢复分步引导，支持一键键入命令、退出恢复模式并重启续接、折叠及跟随明暗主题；停用后零残留回退为主界面内置恢复卡片。
-- 新增应用内自动更新与独立「关于」页面：自动检查正式版更新，支持在侧栏更新卡片或关于页中下载、续传、`SHA256SUMS.txt` 强校验并一键替换重启；原程序若保留发布文件名则自动更新为新版本名称。
-- 支持主题插件热重载、配色方案编辑器与 UI 契约校验，并支持通过插件扩展多语种语言包。
-- 首次启动自动跟随系统语言，新增英文 README，标题栏菜单补充交流群入口。
+- Se lanza el nuevo sistema de plugins: se añaden la página independiente «Plugins» y la herramienta de línea de comandos `reims-go plugin`, con activación y desactivación en tiempo real de las extensiones integradas, importación de paquetes de plugins locales, recarga en caliente de directorios de desarrollo y recuperación en modo seguro (`--safe-mode`).
+- Se añade el plugin integrado opcional «Guía de instalación en la ventana de la máquina virtual» (`builtin.install-guide`, procedente de [#3](https://github.com/Nwflower/Reims-Go/pull/3)): muestra flotando junto a la ventana de la máquina virtual la guía paso a paso de instalación sin conexión, recuperación en línea y recuperación integrada; admite escribir comandos con un clic, salir del modo de recuperación y reanudar tras el reinicio, plegarse y seguir el tema claro/oscuro; al desactivarlo no deja residuos y se vuelve a la tarjeta de recuperación integrada en la interfaz principal.
+- Se añaden la actualización automática dentro de la aplicación y la página independiente «Acerca de»: comprueba automáticamente las actualizaciones de la versión formal y admite descargar, reanudar, verificar estrictamente con `SHA256SUMS.txt` y sustituir y reiniciar con un clic desde la tarjeta de actualización de la barra lateral o desde la página Acerca de; si el programa original conserva el nombre de archivo de publicación, se actualiza automáticamente al nombre de la nueva versión.
+- Se admite la recarga en caliente de plugins de tema, el editor de esquemas de color y la validación del contrato de UI, y se admite ampliar paquetes de idioma multilingües mediante plugins.
+- El primer arranque sigue automáticamente el idioma del sistema, se añade el README en inglés y el menú de la barra de título incorpora el acceso al grupo de la comunidad.
 
-### 优化与修复
+### Mejoras y correcciones
 
-- 内置核心整合为始终启用的 `builtin.core`（保留 WHPX 降级与 Win10 冷重启排障开关）；Guest Tools 传输服务、剪贴板互通、宿主输入服务与窗口安装引导均可独立启停，停用后彻底停止监听与后台钩子。
-- 修复 Windows 回调泄漏，新增 WebView2 界面健康看门狗与崩溃恢复提示，并加固插件与运行时内部处理逻辑。
-- 本地化配置校验与 CLI 错误提示，清理文档结构与残留草稿。
+- El núcleo integrado se consolida como `builtin.core` siempre activo (conserva los interruptores de diagnóstico de degradación WHPX y reinicio en frío de Win10); el servicio de transporte de Guest Tools, la sincronización del portapapeles, el servicio de entrada del anfitrión y la guía de instalación en ventana se pueden activar y desactivar por separado, y al desactivarlos se detienen por completo la escucha y los ganchos en segundo plano.
+- Se corrige una fuga de devoluciones de llamada de Windows, se añaden un watchdog de salud de la interfaz WebView2 y avisos de recuperación tras cierres, y se refuerza la lógica de procesamiento interno de plugins y del runtime.
+- Se localizan la validación de configuración y los avisos de error de la CLI, y se limpia la estructura de la documentación y los borradores residuales.
 
 ## v0.2.6 — 2026-11-29
 
-### 新功能
+### Novedades
 
-- 可为每台虚拟机单独指定使用的 CPU 核心（自动、全部核心、性能核、避开低功耗核或自定义），运行中修改立即生效。
-- 虚拟机停机后可创建、回滚和删除恢复点。
-- 新增 SSH 快捷操作：记住用户名，一键打开终端、写入 `~/.ssh/config` 或用 VS Code 远程连接。
-- 运行中可一键把虚拟机窗口带到前台，或复制当前全分辨率截图到剪贴板。
-- 把文件拖进应用窗口即可直接传到虚拟机的共享文件夹。
-- 可在标题处直接给虚拟机起一个显示名称，底层目录和命令名保持不变；宽窗口下预览与配置信息并排显示。
-- 新增标题栏菜单和侧栏折叠（`Ctrl+B`），侧栏虚拟机支持右键菜单，底部状态栏更简洁。
-- 系统托盘菜单改版：每台虚拟机有独立子菜单和状态圆点，跟随 Windows 浅色/深色主题，截图和后台出错时弹出系统通知。
-- 侧栏和未截屏预览按 macOS 大版本显示对应图标；「安装包」页按大版本归组并折叠旧版本，加载失败可直接重试。
+- Se pueden asignar núcleos de CPU concretos a cada máquina virtual (automático, todos los núcleos, núcleos de rendimiento, evitar los núcleos de bajo consumo o personalizado); los cambios durante la ejecución surten efecto de inmediato.
+- Con la máquina virtual apagada se pueden crear, revertir y eliminar puntos de recuperación.
+- Se añaden operaciones rápidas de SSH: recuerda el nombre de usuario y abre la terminal con un clic, escribe en `~/.ssh/config` o se conecta en remoto con VS Code.
+- Durante la ejecución se puede traer la ventana de la máquina virtual al frente con un clic, o copiar la captura actual a resolución completa en el portapapeles.
+- Arrastrar un archivo a la ventana de la aplicación lo transfiere directamente a la carpeta compartida de la máquina virtual.
+- Se puede dar un nombre visible a la máquina virtual directamente en el título; el directorio subyacente y el nombre de comando no cambian; en ventanas anchas la vista previa y la información de configuración se muestran lado a lado.
+- Se añaden el menú de la barra de título y el plegado de la barra lateral (`Ctrl+B`); las máquinas virtuales de la barra lateral admiten menú contextual, y la barra de estado inferior es más sencilla.
+- Se rediseña el menú de la bandeja del sistema: cada máquina virtual tiene su propio submenú y punto de estado, sigue el tema claro/oscuro de Windows, y al hacer capturas o producirse errores en segundo plano se muestran notificaciones del sistema.
+- La barra lateral y la vista previa sin captura muestran el icono correspondiente según la versión mayor de macOS; la página «Instaladores» agrupa por versión mayor y pliega las versiones antiguas, y si la carga falla se puede reintentar directamente.
 
-### 优化
+### Mejoras
 
-- 虚拟机页按状态突出主要操作，并把实时负载、磁盘和 Guest Tools 状态收进摘要区。
-- 生成 4K 屏幕预览的内存占用大幅下降，删除虚拟机或长时间运行后及时清理后台资源与过期任务。
-- 界面各页面和弹窗改为按需加载，减少无谓刷新和显卡开销。
-- 修复空间分布统计，正确计入虚拟机文件以及数据目录中的其余数据。
-- Reims-Go 本体开源协议由 MIT 变更为 Apache-2.0；发布时同时提供 `.zip` 压缩包和独立 `.exe`。
+- La página de la máquina virtual destaca la acción principal según el estado, y reúne la carga en tiempo real, el disco y el estado de Guest Tools en la zona de resumen.
+- El consumo de memoria al generar vistas previas de pantalla 4K baja mucho, y tras eliminar una máquina virtual o una ejecución prolongada se limpian a tiempo los recursos en segundo plano y las tareas caducadas.
+- Las páginas y ventanas emergentes de la interfaz se cargan bajo demanda, para reducir refrescos innecesarios y gasto de GPU.
+- Se corrige la estadística de distribución de espacio, que ahora cuenta correctamente los archivos de las máquinas virtuales y el resto de datos del directorio de datos.
+- La licencia de código abierto del propio Reims-Go pasa de MIT a Apache-2.0; al publicar se ofrecen a la vez el paquete comprimido `.zip` y el `.exe` independiente.
 
 ## v0.2.5 — 2026-11-29
 
-### 新功能
+### Novedades
 
-- 运行时下载与更新检查新增 GitCode 国内镜像源，默认自动优先 GitHub 并在不可达时自动切换 GitCode。
-- 桌面外壳视觉与交互升级：精简 VM 主页为 Studio Display 预览、2×3 图标规格卡、单行连接分组与可一键复制的技术信息；支持日志抽屉顶部拖拽调整高度。
-- 侧栏「宿主与运行时」改称「内核」，将应用配置拆分为独立「设置」标签页（新增浅色 / 深色 / 跟随系统外观切换）。
-- 底部状态栏空闲时实时展示宿主机内存占用百分比、可用内存、数据盘剩余空间与运行中虚拟机数量。
+- La descarga del runtime y la comprobación de actualizaciones añaden la fuente espejo nacional GitCode; por defecto se prefiere automáticamente GitHub y, si no es accesible, se cambia automáticamente a GitCode.
+- Se renuevan el aspecto visual y la interacción de la carcasa de escritorio: la página principal de la máquina virtual se simplifica a la vista previa Studio Display, tarjetas de especificaciones con iconos 2×3, un grupo de conexión de una sola línea e información técnica copiable con un clic; se admite arrastrar la parte superior del cajón de registros para ajustar su altura.
+- «Anfitrión y runtime» de la barra lateral pasa a llamarse «Motor», y la configuración de la aplicación se separa en una pestaña independiente «Ajustes» (se añade el cambio de apariencia claro / oscuro / seguir el sistema).
+- La barra de estado inferior muestra en tiempo real, cuando está inactiva, el porcentaje de uso de memoria del anfitrión, la memoria disponible, el espacio libre del disco de datos y el número de máquinas virtuales en ejecución.
 
-### 优化与修复
+### Mejoras y correcciones
 
-- 内嵌开源 Inter Variable 字体并按 Windows DirectWrite 特性显式映射多字重中文字体栈，修复默认字重偏轻与中英文混排断层问题。
-- 修复 GitCode API 将 alpha 运行时预发布返回为 `prerelease=false` 导致稳定通道误报新版本的问题。
-- 遵循 Windows 系统代理配置并在 GitHub API 触发限流时自动回退网页解析，下载检查失败时提供一键重试。
-- 按实际图形后端（`reims-vgpu` / `vmware-svga`）显示准确的虚拟机窗口快捷键提示。
+- Se integra la fuente de código abierto Inter Variable y se asigna explícitamente una pila de fuentes chinas de varios pesos según las características de DirectWrite de Windows, corrigiendo el peso por defecto demasiado ligero y la falta de continuidad en la mezcla de chino e inglés.
+- Se corrige el problema de que la API de GitCode devolvía las prereleases alpha del runtime como `prerelease=false`, lo que hacía que el canal estable informara por error de una versión nueva.
+- Se sigue la configuración de proxy del sistema de Windows y, cuando la API de GitHub activa el límite de velocidad, se retrocede automáticamente al análisis de la página web; si la comprobación de descarga falla, se ofrece reintentar con un clic.
+- Los avisos de atajos de la ventana de la máquina virtual se muestran con precisión según el backend gráfico real (`reims-vgpu` / `vmware-svga`).
 
 ## v0.2.4 — 2026-11-29
 
-### 新功能
+### Novedades
 
-- 分辨率选项新增「全屏」，原来单独的全屏开关并入其中。
-- HiDPI 分辨率标出实际显示大小，例如「看起来像 1280 × 800」。
-- 宿主页显示 Windows 处理器计划（程序优先或后台服务），并可一键以管理员身份打开设置。
+- Las opciones de resolución añaden «Pantalla completa», y el interruptor de pantalla completa que estaba separado se integra en ellas.
+- Las resoluciones HiDPI indican el tamaño real mostrado, por ejemplo «Se ve como 1280 × 800».
+- La página del anfitrión muestra el plan de procesador de Windows (programas en primer plano o servicios en segundo plano) y permite abrir los ajustes como administrador con un clic.
 
-### 优化
+### Mejoras
 
-- 分辨率推荐按 macOS 实际进入 HiDPI 的条件判断，只列出放得进屏幕的尺寸；进不了 HiDPI 时会说明怎么办。
-- 虚拟机自己关机或退出后，界面立即显示已停止，不再最多等 5 秒。
-- 设置页能正确读出已保存的分辨率、显示器数量、VMware SVGA 显卡后端和不限时的关机等待。
-- 显示器数量改成多块后可以再改回 1。
+- La recomendación de resolución se juzga según las condiciones reales en que macOS entra en HiDPI, y solo enumera los tamaños que caben en la pantalla; cuando no se puede entrar en HiDPI, explica qué hacer.
+- Cuando la máquina virtual se apaga o sale por sí misma, la interfaz muestra de inmediato que está detenida, sin esperar hasta 5 segundos.
+- La página de ajustes lee correctamente la resolución guardada, el número de pantallas, el backend de GPU VMware SVGA y la espera de apagado sin límite.
+- Tras cambiar el número de pantallas a varias, se puede volver a 1.
 
 ## v0.2.3 — 2026-11-28
 
-### 新功能
+### Novedades
 
-- 命令行并入 `reims-go.exe`：双击打开界面，带子命令即在终端运行，不再单独提供命令行版。
-- 从命令行启动的虚拟机交给 Reims-Go 界面托管，界面没开时自动在托盘后台运行，同样有剪贴板、共享目录和 Win10 自动冷重启。
-- 同时只运行一个 Reims-Go，再次双击会唤出已打开的窗口。
-- 可把 Windows 本地磁盘只读共享给 macOS，每台虚拟机单独开启，默认关闭。
+- La línea de comandos se integra en `reims-go.exe`: con doble clic se abre la interfaz, y con subcomandos se ejecuta en la terminal; ya no se ofrece una versión de línea de comandos separada.
+- Las máquinas virtuales arrancadas desde la línea de comandos pasan a estar gestionadas por la interfaz de Reims-Go; si la interfaz no está abierta, se ejecuta automáticamente en segundo plano en la bandeja, con el mismo portapapeles, directorio compartido y reinicio en frío automático de Win10.
+- Solo se ejecuta un Reims-Go a la vez; un nuevo doble clic trae al frente la ventana ya abierta.
+- Se pueden compartir discos locales de Windows con macOS en solo lectura, activable por máquina virtual y desactivado por defecto.
 
-### 优化
+### Mejoras
 
-- 虚拟机页面在后台查询虚拟机状态的次数减少约八成。
-- 屏幕缩略图生成更快、改为每 15 秒刷新，虚拟机窗口在前台时暂停截图，减少对虚拟机的打扰。
-- 命令行启动失败时直接显示原因。
+- El número de consultas de estado de la máquina virtual en segundo plano desde la página de la máquina virtual se reduce en torno a un 80 %.
+- Las miniaturas de pantalla se generan más rápido y pasan a refrescarse cada 15 segundos; cuando la ventana de la máquina virtual está en primer plano se pausan las capturas, para molestar menos a la máquina virtual.
+- Cuando el arranque desde la línea de comandos falla, se muestra directamente el motivo.
 
 ## v0.2.2 — 2026-11-28
 
-### 新功能
+### Novedades
 
-- Guest Tools 2.0：支持图片剪贴板，共享目录可直接挂载到 macOS。
-- 可向虚拟机发送中文和 emoji，宿主机输入法也能直接输入到虚拟机。
-- 系统托盘驻留，关闭窗口后最小化到托盘，可从托盘启停虚拟机。
-- 一键开关 macOS 防休眠。
-- 详情页实时显示虚拟机的 CPU、内存、磁盘占用和运行时长。
-- 详情页显示虚拟机屏幕缩略图。
-- 按显示器分辨率和缩放推荐 HiDPI 分辨率。
-- 可预设 macOS 系统语言，恢复模式和设置助理不再总是英文。
-- 虚拟磁盘支持停机扩容和回收未用空间。
-- 可切换音频后端，并检查宿主机的播放和录音设备。
-- 设置面板改版为 macOS 系统设置风格，改动可逐项撤销。
-- 运行时候选通道改名为 alpha，每天自动从上游构建。
+- Guest Tools 2.0: admite portapapeles de imágenes y el directorio compartido se puede montar directamente en macOS.
+- Se puede enviar chino y emoji a la máquina virtual, y el método de entrada del anfitrión también puede escribir directamente en la máquina virtual.
+- Residencia en la bandeja del sistema: al cerrar la ventana se minimiza a la bandeja, y desde la bandeja se pueden arrancar y detener máquinas virtuales.
+- Interruptor de un clic para mantener despierto macOS.
+- La página de detalle muestra en tiempo real el uso de CPU, memoria y disco de la máquina virtual y su tiempo de actividad.
+- La página de detalle muestra la miniatura de la pantalla de la máquina virtual.
+- Se recomienda la resolución HiDPI según la resolución y la escala de la pantalla.
+- Se puede predefinir el idioma del sistema macOS; el modo de recuperación y el Asistente de configuración ya no están siempre en inglés.
+- El disco virtual admite ampliación con la máquina apagada y recuperación del espacio no usado.
+- Se puede cambiar el backend de audio y comprobar los dispositivos de reproducción y grabación del anfitrión.
+- El panel de ajustes se rediseña al estilo de los Ajustes del Sistema de macOS, y los cambios se pueden deshacer uno a uno.
+- El canal candidato del runtime pasa a llamarse alpha y se compila automáticamente cada día desde upstream.
 
-### 优化
+### Mejoras
 
-- 截取缩略图改用更快的格式，截图时虚拟机的卡顿大幅减少。
-- 运行中虚拟机的状态识别更准确，相关提示和保护恢复正常。
+- La captura de miniaturas usa un formato más rápido, y la ralentización de la máquina virtual al capturar se reduce mucho.
+- La identificación del estado de las máquinas virtuales en ejecución es más precisa, y los avisos y protecciones relacionados vuelven a funcionar.
 
 ## v0.2.1 — 2026-11-28
 
-### 新功能
+### Novedades
 
-- 离线装机辅助盘自动完成抹盘和安装命令，装机不用手敲长命令。
-- 一键进入或退出恢复模式，可挂载离线镜像或下载在线恢复镜像。
-- Guest Tools：宿主机与 macOS 之间双向剪贴板和共享文件夹。
-- 已关机的虚拟机可秒级派生出独立副本。
-- 新建虚拟机时可导入 VMDK 或 RAW 磁盘。
-- 一键导出已脱敏的排障日志包。
-- 宿主页显示当前版本并检查更新。
+- El disco auxiliar de instalación sin conexión completa automáticamente los comandos de borrado e instalación; ya no hay que escribir comandos largos a mano.
+- Entrar o salir del modo de recuperación con un clic; se puede montar una imagen sin conexión o descargar la imagen de recuperación en línea.
+- Guest Tools: portapapeles bidireccional y carpeta compartida entre el anfitrión y macOS.
+- Una máquina virtual apagada se puede derivar en segundos a una copia independiente.
+- Al crear una máquina virtual se pueden importar discos VMDK o RAW.
+- Exportación con un clic del paquete de registros de diagnóstico anonimizado.
+- La página del anfitrión muestra la versión actual y comprueba actualizaciones.
 
-### 优化
+### Mejoras
 
-- 新建虚拟机默认使用 NVMe 磁盘，旧虚拟机可一键升级。
-- 绑核支持三层大小核，虚拟 CPU 多于性能核时自动避开低功耗核。
-- Win10 冷重启使用的控制通道只在本机可见，虚拟机内无法访问。
-- 数据目录在外置盘、网络盘或内存负载过高时给出提示。
-- 临时文件全部放在数据目录里，不再写入 C 盘。
+- Las máquinas virtuales nuevas usan por defecto disco NVMe, y las antiguas se pueden actualizar con un clic.
+- La fijación de núcleos admite tres niveles de núcleos grandes/pequeños; cuando las CPU virtuales superan los núcleos de rendimiento, se evitan automáticamente los núcleos de bajo consumo.
+- El canal de control usado para el reinicio en frío de Win10 solo es visible en la máquina local; dentro de la máquina virtual no se puede acceder a él.
+- Se avisa cuando el directorio de datos está en un disco externo o de red, o cuando la carga de memoria es demasiado alta.
+- Todos los archivos temporales se guardan en el directorio de datos, sin escribir ya en la unidad C.
 
 ## v0.2.0 — 2026-11-28
 
-### 新功能
+### Novedades
 
-- 默认用离线安装包装机，装机引导精简为三步。
-- 新增「安装包」页面，可下载、暂停、续传和删除离线安装包。
-- 按 Windows 实际可用内存推荐内存大小，新建、修改和启动前都会检查。
-- 首次启动时先检查 WHPX、显卡和内存，再安装运行时。
-- 新建助手增加确认页，创建改在后台进行。
+- Por defecto se instala con el paquete de instalación sin conexión, y la guía de instalación se simplifica a tres pasos.
+- Se añade la página «Instaladores», para descargar, pausar, reanudar y eliminar instaladores sin conexión.
+- El tamaño de memoria se recomienda según la memoria realmente disponible en Windows, y se comprueba al crear, modificar y antes de arrancar.
+- En el primer arranque se comprueban primero WHPX, la GPU y la memoria, y después se instala el runtime.
+- El asistente de creación añade una página de confirmación, y la creación se realiza en segundo plano.
 
-### 优化
+### Mejoras
 
-- 宿主页去掉重复信息，运行时合并为一个列表。
-- 新建时虚拟机重名会提前提示。
-- 运行时版本列表缓存 10 分钟，避免触发 GitHub 访问次数限制。
+- La página del anfitrión elimina la información duplicada y el runtime se fusiona en una sola lista.
+- Al crear, si el nombre de la máquina virtual se repite, se avisa por adelantado.
+- La lista de versiones del runtime se guarda en caché 10 minutos, para evitar activar el límite de accesos de GitHub.
 
 ## v0.1.0 — 2026-11-28
 
-### 新功能
+### Novedades
 
-- 首个版本：单文件桌面应用，在 Windows x64 上运行带 GPU 加速的 macOS 虚拟机，无需自己编译。
-- 虚拟机列表、启动和关机、分类设置面板与分步新建助手。
-- 离线安装包下载，支持暂停和续传。
-- 运行时在线安装，分稳定版和候选版两个通道。
-- 宿主机体检，虚拟机启动后自动绑定到性能核。
-- Win10 上虚拟机内部重启时自动冷重启。
+- Primera versión: aplicación de escritorio de un solo archivo que ejecuta en Windows x64 una máquina virtual macOS con aceleración GPU, sin necesidad de compilar nada.
+- Lista de máquinas virtuales, arranque y apagado, panel de ajustes por categorías y asistente de creación paso a paso.
+- Descarga de instaladores sin conexión, con pausa y reanudación.
+- Instalación en línea del runtime, en dos canales: versión estable y versión candidata.
+- Revisión del anfitrión, con fijación automática a los núcleos de rendimiento tras arrancar la máquina virtual.
+- Reinicio en frío automático cuando la máquina virtual se reinicia internamente en Win10.
